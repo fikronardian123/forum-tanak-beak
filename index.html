@@ -122,6 +122,31 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
       <input id="liContact" placeholder="Email atau nomor HP" autocomplete="username"><div style="height:8px"></div>
       <input id="liPass" type="password" placeholder="Kata sandi" autocomplete="current-password"><div style="height:12px"></div>
       <button class="btn" id="btnLogin">Masuk</button>
+      <div style="height:10px"></div>
+      <button id="btnForgot" style="background:none;color:var(--green);font-size:13.5px;font-weight:600;padding:4px 0">Lupa kata sandi?</button>
+    </div>
+    <div id="resetForm" class="hidden">
+      <p class="small" style="margin-bottom:8px">Reset kata sandi pakai kode OTP yang dikirim ke emailmu. Kode hanya lewat email, tidak pernah tampil di layar.</p>
+      <div id="rsStep1">
+        <input id="rsEmail" placeholder="Email yang terdaftar" autocomplete="username"><div style="height:10px"></div>
+        <button class="btn" id="btnRsSend">Kirim Kode Reset</button>
+        <div id="rsFailNote" class="hidden" style="background:#fdecea;border:1.5px solid #e57373;border-radius:12px;padding:14px;text-align:center;margin:10px 0;font-size:13.5px">⚠️ Kode gagal terkirim ke email — periksa alamat emailmu lalu coba lagi.</div>
+      </div>
+      <div id="rsStep2" class="hidden">
+        <div style="background:#e8f5e9;border:1.5px solid #66bb6a;border-radius:12px;padding:14px;text-align:center;margin:10px 0;font-size:13.5px">✉️ Kode OTP dikirim ke emailmu — cek kotak masuk (dan folder spam). Kode berlaku 10 menit, lalu masukkan di bawah ini.</div>
+        <input id="rsOtp" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 angka kode OTP"><div style="height:10px"></div>
+        <button class="btn" id="btnRsVerify">Verifikasi Kode</button>
+        <div style="height:8px"></div>
+        <button class="btn light" id="btnRsResend">Kirim Ulang Kode</button>
+      </div>
+      <div id="rsStep3" class="hidden">
+        <p class="small" style="margin-bottom:8px">Kode cocok ✅ Buat kata sandi baru:</p>
+        <input id="rsPass1" type="password" placeholder="Kata sandi baru (min. 6 huruf)" autocomplete="new-password"><div style="height:8px"></div>
+        <input id="rsPass2" type="password" placeholder="Ulangi kata sandi baru" autocomplete="new-password"><div style="height:10px"></div>
+        <button class="btn" id="btnRsSave">Simpan Kata Sandi Baru</button>
+      </div>
+      <div style="height:10px"></div>
+      <button style="background:none;color:var(--green);font-size:13.5px;font-weight:600;padding:4px 0" id="btnRsBack">← Kembali ke Masuk</button>
     </div>
     <div id="regForm" class="hidden">
       <input id="rgName" placeholder="Nama lengkap"><div style="height:8px"></div>
@@ -168,7 +193,7 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.3.0";
+const APP_VERSION = "2.4.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -256,8 +281,8 @@ const isKetua = () => me && (ketuaId === me.id || (ketuaId === null && members.l
 function roleLabel(m){ return ketuaId === m.id ? "👑 Ketua Forum" : "Anggota"; }
 /* ================= AUTH ================= */
 let pendingReg = null;
-$("#tabLogin").onclick = () => { $("#loginForm").classList.remove("hidden"); $("#regForm").classList.add("hidden"); $("#tabLogin").classList.remove("light"); $("#tabReg").classList.add("light"); };
-$("#tabReg").onclick = () => { $("#regForm").classList.remove("hidden"); $("#loginForm").classList.add("hidden"); $("#tabReg").classList.remove("light"); $("#tabLogin").classList.add("light"); };
+$("#tabLogin").onclick = () => { showAuthForm("login"); };
+$("#tabReg").onclick = () => { showAuthForm("reg"); };
 async function requestEmailOtp(contact){
   const r = await fetch(SB_URL + "/functions/v1/send-otp", { method:"POST", headers:{ "apikey": SB_KEY, "Authorization":"Bearer " + SB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ contact }) });
   if(!r.ok) throw new Error("HTTP " + r.status);
@@ -330,6 +355,68 @@ $("#btnLogin").onclick = async () => {
   }catch(e){ toast("Gagal: " + e.message); }
 };
 function startSession(m){ me = m; localStorage.setItem("ftb_member", m.id); enterApp(); }
+/* ================= LUPA KATA SANDI (OTP email, Tugas #24) ================= */
+// Kode HANYA lewat email, TIDAK PERNAH tampil di layar (aturan tegas Bos).
+// Skema sama persis dengan pendaftaran: hash sha256(kode + kontak) di otp_codes,
+// berlaku 10 menit; kata sandi baru disimpan sebagai sha256(kata sandi + kontak).
+let resetContact = null;
+function showAuthForm(which){
+  $("#loginForm").classList.toggle("hidden", which !== "login");
+  $("#regForm").classList.toggle("hidden", which !== "reg");
+  $("#resetForm").classList.toggle("hidden", which !== "reset");
+  $("#tabLogin").classList.toggle("light", which !== "login");
+  $("#tabReg").classList.toggle("light", which !== "reg");
+  if(which === "reset"){ $("#rsStep1").classList.remove("hidden"); $("#rsStep2").classList.add("hidden"); $("#rsStep3").classList.add("hidden"); $("#rsFailNote").classList.add("hidden"); }
+}
+$("#btnForgot").onclick = () => { showAuthForm("reset"); };
+$("#btnRsBack").onclick = () => { resetContact = null; showAuthForm("login"); };
+$("#btnRsSend").onclick = async () => {
+  const contact = normContact($("#rsEmail").value);
+  if(!contact || !contact.includes("@")) return toast("Isi email yang terdaftar dulu");
+  try{
+    const rows = await get("members", "&contact=eq." + encodeURIComponent(contact));
+    if(!rows.length){ $("#rsFailNote").classList.add("hidden"); return toast("Email tidak terdaftar"); }
+    resetContact = contact;
+    const res = await requestEmailOtp(contact);
+    if(res && res.sent){ $("#rsFailNote").classList.add("hidden"); $("#rsStep1").classList.add("hidden"); $("#rsStep2").classList.remove("hidden"); toast("Kode OTP dikirim ke emailmu ✉️"); }
+    else { $("#rsFailNote").classList.remove("hidden"); toast("Kode gagal terkirim ke email"); }
+  }catch(e){ $("#rsFailNote").classList.remove("hidden"); toast("Kode gagal terkirim ke email"); }
+};
+$("#btnRsResend").onclick = async () => {
+  if(!resetContact) return;
+  try{ const res = await requestEmailOtp(resetContact); if(res && res.sent) toast("Kode baru dikirim ke emailmu ✉️"); else toast("Kode gagal terkirim ke email"); }
+  catch(e){ toast("Kode gagal terkirim ke email"); }
+};
+$("#btnRsVerify").onclick = async () => {
+  if(!resetContact) return toast("Minta kode reset dulu");
+  const code = $("#rsOtp").value.trim();
+  if(code.length !== 6) return toast("Masukkan 6 angka kode OTP");
+  try{
+    const rows = await get("otp_codes", "&contact=eq." + encodeURIComponent(resetContact) + "&order=created_at.desc&limit=1");
+    const row = rows[0];
+    if(!row) return toast("Kode tidak ditemukan, minta kode baru");
+    if(new Date(row.expires_at) < new Date()) return toast("Kode sudah kedaluwarsa, minta kode baru");
+    if(row.attempts >= 5) return toast("Terlalu banyak salah, minta kode baru");
+    if(await sha(code + resetContact) !== row.code_hash){ await upd("otp_codes", "id=eq." + row.id, { attempts: row.attempts + 1 }); return toast("Kode salah"); }
+    await del("otp_codes", "id=eq." + row.id);
+    $("#rsStep2").classList.add("hidden"); $("#rsStep3").classList.remove("hidden");
+    toast("Kode cocok ✅ Buat kata sandi baru");
+  }catch(e){ toast("Gagal: " + e.message); }
+};
+$("#btnRsSave").onclick = async () => {
+  if(!resetContact) return toast("Minta kode reset dulu");
+  const p1 = $("#rsPass1").value, p2 = $("#rsPass2").value;
+  if(p1.length < 6) return toast("Kata sandi baru minimal 6 huruf");
+  if(p1 !== p2) return toast("Kata sandi baru tidak sama — ulangi dengan benar");
+  try{
+    const rows = await get("members", "&contact=eq." + encodeURIComponent(resetContact));
+    if(!rows.length) return toast("Email tidak terdaftar");
+    await upd("members", "id=eq." + rows[0].id, { password_hash: await sha(p1 + resetContact) });
+    const email = resetContact; resetContact = null;
+    showAuthForm("login"); $("#liContact").value = email;
+    toast("Kata sandi baru tersimpan ✅ Silakan masuk dengan kata sandi baru");
+  }catch(e){ toast("Gagal: " + e.message); }
+};
 $("#btnLogout").onclick = () => { if(confirm("Keluar dari Forum Tanak Beak?")){ localStorage.removeItem("ftb_member"); location.reload(); } };
 async function enterApp(){
   $("#authView").classList.add("hidden"); $("#appView").classList.remove("hidden");
@@ -567,6 +654,7 @@ function renderProfil(){
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>7 Des 2026</b> — Lupa kata sandi pakai kode OTP email (kode hanya lewat email, tidak pernah tampil di layar).</div>
       <div>• <b>6 Des 2026</b> — Desain profil minimalis, tombol Keluar di profil, mode lihat/edit profil.</div>
       <div>• <b>6 Des 2026</b> — Forum realtime, status online, notifikasi HP, centang baca mirip WhatsApp.</div>
       <div>• <b>6 Des 2026</b> — Menu baru Kas &amp; Tagihan.</div>
