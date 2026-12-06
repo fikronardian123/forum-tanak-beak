@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forum Tanak Beak</title>
+<meta name="theme-color" content="#075E54">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--green:#075E54;--green2:#128C7E;--light:#25D366;--bg:#ECE5DD;--card:#fff;--text:#111;--muted:#667781;--line:#e5e5e5;--bubble:#DCF8C6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-size:15px}
+input,textarea,select{font-family:inherit;font-size:15px;padding:11px 12px;border:1px solid #ccc;border-radius:10px;width:100%;background:#fff}
+textarea{resize:vertical;min-height:64px}
+.btn{background:var(--green2);color:#fff;padding:12px 16px;font-weight:600;width:100%}
+.btn:active{background:var(--green)}
+.btn.light{background:#e7f6ee;color:var(--green)}
+.btn.danger{background:#fdecec;color:#c0392b}
+.btn.small{width:auto;padding:7px 12px;font-size:13px;border-radius:8px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+h2{font-size:17px;margin-bottom:8px}
+.small{font-size:12.5px;color:var(--muted)}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:20;background:var(--green);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+header .title{font-size:18px;font-weight:700;flex:1}
+header .sub{font-size:12px;opacity:.85}
+.avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;flex:none;overflow:hidden;background:#999}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.lg{width:72px;height:72px;font-size:34px}
+nav{position:sticky;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex}
+nav button{flex:1;background:none;padding:9px 0 11px;font-size:12.5px;color:var(--muted);border-radius:0;position:relative}
+nav button.active{color:var(--green);font-weight:700}
+nav button .ic{display:block;font-size:21px;margin-bottom:2px}
+.badge{position:absolute;top:4px;right:calc(50% - 22px);background:#e53935;color:#fff;font-size:10.5px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px;font-weight:700}
+.row{display:flex;align-items:center;gap:10px}
+.row .grow{flex:1;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#f4f8f6;border:1px solid #e0ece5;border-radius:12px;padding:16px 10px;text-align:center;font-weight:600;font-size:14.5px;color:var(--green)}
+.tile .ic{display:block;font-size:26px;margin-bottom:6px}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:12px 12px 4px}
+.story{text-align:center;width:64px;flex:none;background:none}
+.story .ring{width:58px;height:58px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366);margin:0 auto}
+.story .ring .avatar{width:100%;height:100%;border:2px solid #fff}
+.story .ring.mine{background:#bbb}
+.story span{font-size:11px;display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post .meta{display:flex;gap:9px;align-items:center;margin-bottom:7px}
+.cat{display:inline-block;background:#e7f6ee;color:var(--green);font-size:11.5px;font-weight:700;padding:2.5px 8px;border-radius:20px}
+.post p{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.45}
+.actions{display:flex;gap:14px;margin-top:9px;font-size:13.5px;color:var(--muted)}
+.actions button{background:none;color:var(--muted);padding:2px 0;font-size:13.5px}
+.actions button.liked{color:#e53935;font-weight:700}
+.comment{border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}
+.comment b{font-size:13px}
+.list-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.list-row:last-child{border-bottom:none}
+.chatlist-row{display:flex;gap:11px;align-items:center;padding:11px 12px;background:#fff;border-bottom:1px solid var(--line);cursor:pointer}
+.chatwrap{flex:1;display:flex;flex-direction:column;background:var(--bg)}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:78%;padding:8px 10px;border-radius:10px;font-size:14.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.msg.me{align-self:flex-end;background:var(--bubble);border-top-right-radius:2px}
+.msg.them{align-self:flex-start;background:#fff;border-top-left-radius:2px}
+.msg .t{display:block;font-size:10.5px;color:var(--muted);text-align:right;margin-top:3px}
+.chatbar{display:flex;gap:8px;padding:9px;background:#f0f0f0}
+.chatbar input{flex:1;border-radius:24px;border:none;padding:11px 15px}
+.chatbar button{border-radius:50%;width:46px;height:46px;background:var(--green2);color:#fff;font-size:19px;flex:none}
+.gal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;padding:3px}
+.gal .cell{aspect-ratio:1;background:#ddd;position:relative;cursor:pointer}
+.gal .cell img,.gal .cell video{width:100%;height:100%;object-fit:cover;display:block}
+.gal .vtag{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:1px 6px;border-radius:8px}
+.progress{height:9px;background:#e3e3e3;border-radius:6px;overflow:hidden;margin:6px 0}
+.progress i{display:block;height:100%;background:var(--light)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.chips button{background:#e7f6ee;color:var(--green);padding:7px 11px;font-size:13px;font-weight:600}
+.wheel-wrap{text-align:center}
+canvas#wheel{max-width:280px;width:100%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal .sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px 22px;max-height:88vh;overflow-y:auto}
+.modal.center{align-items:center;padding:16px}
+.modal.center .sheet{border-radius:16px}
+.viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column}
+.viewer img,.viewer video{flex:1;object-fit:contain;width:100%;min-height:0}
+.viewer .vbar{height:4px;background:#444;margin:8px;border-radius:2px;overflow:hidden}
+.viewer .vbar i{display:block;height:100%;background:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#222;color:#fff;padding:10px 16px;border-radius:22px;font-size:13.5px;z-index:99;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.otpbox{background:#fff8e1;border:1.5px dashed #f0ad4e;border-radius:12px;padding:14px;text-align:center;margin:10px 0}
+.otpbox .code{font-size:30px;font-weight:800;letter-spacing:6px;color:#b26a00}
+main{flex:1;display:flex;flex-direction:column}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
+.searchrow{display:flex;gap:8px}
+.searchrow input{flex:1}
+</style>
+</head>
+<body>
+
+<!-- ======== AUTH ======== -->
+<div id="authView">
+  <div style="background:var(--green);color:#fff;padding:34px 20px 22px;text-align:center">
+    <div style="font-size:46px">🏡</div>
+    <h1 style="font-size:23px;margin-top:6px">Forum Tanak Beak</h1>
+    <p style="font-size:13.5px;opacity:.88;margin-top:4px">Forum remaja Desa Tanak Beak — diskusi, arisan, tabungan, galeri &amp; chat</p>
+  </div>
+  <div class="card">
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <button id="tabLogin" class="btn small" style="flex:1">Masuk</button>
+      <button id="tabReg" class="btn small light" style="flex:1">Daftar</button>
+    </div>
+    <div id="loginForm">
+      <p class="small" style="margin-bottom:8px">Masuk pakai email / nomor HP dan kata sandi yang kamu daftarkan.</p>
+      <input id="liContact" placeholder="Email atau nomor HP" autocomplete="username"><div style="height:8px"></div>
+      <input id="liPass" type="password" placeholder="Kata sandi" autocomplete="current-password"><div style="height:12px"></div>
+      <button class="btn" id="btnLogin">Masuk</button>
+    </div>
+    <div id="regForm" class="hidden">
+      <input id="rgName" placeholder="Nama lengkap"><div style="height:8px"></div>
+      <input id="rgContact" placeholder="Email atau nomor HP" autocomplete="username"><div style="height:8px"></div>
+      <input id="rgPass" type="password" placeholder="Buat kata sandi (min. 6 huruf)" autocomplete="new-password"><div style="height:12px"></div>
+      <button class="btn" id="btnReg">Daftar &amp; Minta Kode OTP</button>
+      <div id="otpArea" class="hidden">
+        <div class="otpbox">
+          <div class="small">Kode OTP kamu (berlaku 10 menit):</div>
+          <div class="code" id="otpShown">------</div>
+          <div class="small">Catatan jujur: kode ini ditampilkan di layar karena forum belum punya layanan pengirim SMS/email. Masukkan kode yang sama di bawah ini untuk menyelesaikan pendaftaran.</div>
+        </div>
+        <input id="rgOtp" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 angka kode OTP"><div style="height:10px"></div>
+        <button class="btn" id="btnOtp">Selesaikan Pendaftaran</button>
+      </div>
+    </div>
+    <p class="small" style="margin-top:12px;text-align:center">Pendaftar baru perlu persetujuan Ketua Forum sebelum bisa masuk (kecuali masa pemilihan ketua pertama).</p>
+  </div>
+</div>
+
+<!-- ======== APP ======== -->
+<div id="appView" class="hidden" style="flex:1;display:flex;flex-direction:column">
+  <header>
+    <div id="myAvatar" class="avatar" style="width:38px;height:38px;font-size:18px"></div>
+    <div class="grow" style="flex:1;min-width:0">
+      <div class="title" style="font-size:16.5px">Forum Tanak Beak</div>
+      <div class="sub" id="myRole">Anggota</div>
+    </div>
+    <button id="btnLogout" style="background:rgba(255,255,255,.16);color:#fff;padding:7px 11px;font-size:12.5px">Keluar</button>
+  </header>
+  <main id="mainArea"></main>
+  <nav>
+    <button data-tab="forum" class="active"><span class="ic">🏠</span>Forum</button>
+    <button data-tab="chat"><span class="ic">💬</span>Chat<span id="chatBadge" class="badge hidden">0</span></button>
+    <button data-tab="profil"><span class="ic">👤</span>Profil</button>
+  </nav>
+</div>
+
+<div id="modalRoot"></div>
+<div id="viewerRoot"></div>
+<script>
+"use strict";
+/* ================= CONFIG ================= */
+const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
+const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function sha(str){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function normContact(c){ c = String(c||"").trim().toLowerCase(); if(!c.includes("@")){ c = c.replace(/[\s-]/g,""); if(c.startsWith("0")) c = "+62" + c.slice(1); else if(c.startsWith("62")) c = "+" + c; } return c; }
+const rp = n => "Rp" + Number(n||0).toLocaleString("id-ID");
+function ago(ts){ const d = (Date.now() - new Date(ts).getTime())/1000; if(d < 60) return "baru saja"; if(d < 3600) return Math.floor(d/60) + " mnt lalu"; if(d < 86400) return Math.floor(d/3600) + " jam lalu"; return Math.floor(d/86400) + " hari lalu"; }
+function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+async function api(path, opts = {}){ const r = await fetch(SB_URL + "/rest/v1/" + path, { headers: H, ...opts }); if(!r.ok){ let m = ""; try{ m = (await r.json()).message || ""; }catch(e){} throw new Error(m || ("HTTP " + r.status)); } const txt = await r.text(); return txt ? JSON.parse(txt) : null; }
+const get = (t, q="") => api(t + "?select=*" + q);
+async function ins(t, body){ return api(t, { method:"POST", headers:{...H, "Prefer":"return=representation"}, body: JSON.stringify(body) }); }
+async function upd(t, q, body){ return api(t + "?" + q, { method:"PATCH", headers:{...H, "Prefer":"return=representation"}, body: JSON.stringify(body) }); }
+async function del(t, q){ return api(t + "?" + q, { method:"DELETE" }); }
+async function uploadMedia(file, folder){ const ext = (file.name.split(".").pop() || "bin").toLowerCase(); const path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,9) + "." + ext; const r = await fetch(SB_URL + "/storage/v1/object/media/" + path, { method:"POST", headers:{ "apikey": SB_KEY, "Authorization":"Bearer " + SB_KEY, "Content-Type": file.type || "application/octet-stream", "x-upsert":"true" }, body: file }); if(!r.ok) throw new Error("Gagal mengunggah file"); return path; }
+const mediaUrl = p => p ? (SB_URL + "/storage/v1/object/public/media/" + p) : "";
+function avatarHtml(m, cls=""){ if(!m) return `<div class="avatar ${cls}">?</div>`; if(m.photo_path) return `<div class="avatar ${cls}"><img src="${mediaUrl(m.photo_path)}" alt=""></div>`; return `<div class="avatar ${cls}" style="background:${esc(m.avatar_color||"#999")}">${esc(m.avatar_emoji||"😊")}</div>`; }
+function openModal(html, center=false){ $("#modalRoot").innerHTML = `<div class="modal ${center?"center":""}"><div class="sheet">${html}</div></div>`; $("#modalRoot .modal").addEventListener("click", e => { if(e.target.classList.contains("modal")) closeModal(); }); }
+function closeModal(){ $("#modalRoot").innerHTML = ""; }
+function closeViewer(){ $("#viewerRoot").innerHTML = ""; if(window._storyTimer){ clearTimeout(window._storyTimer); window._storyTimer = null; } }
+/* ================= STATE ================= */
+let me = null;             // my member row
+let members = [];          // approved members
+let memberById = {};
+let ketuaId = null;        // computed from votes
+let curTab = "forum";
+let curPage = "forum";     // forum | member | galeri | arisan | tabungan | chatroom
+let chatWith = null;
+let pollTimer = null;
+async function refreshMembers(){ members = await get("members", "&status=eq.approved&order=created_at.asc"); memberById = {}; members.forEach(m => memberById[m.id] = m); const votes = await get("votes"); const count = {}; votes.forEach(v => count[v.candidate_id] = (count[v.candidate_id]||0) + 1); let best = 0, bestId = null, tie = false; for(const id in count){ if(count[id] > best){ best = count[id]; bestId = id; tie = false; } else if(count[id] === best){ tie = true; } } ketuaId = (bestId && !tie) ? bestId : null; }
+const isKetua = () => me && ketuaId === me.id;
+function roleLabel(m){ return ketuaId === m.id ? "👑 Ketua Forum" : "Anggota"; }
+/* ================= AUTH ================= */
+let pendingReg = null;
+$("#tabLogin").onclick = () => { $("#loginForm").classList.remove("hidden"); $("#regForm").classList.add("hidden"); $("#tabLogin").classList.remove("light"); $("#tabReg").classList.add("light"); };
+$("#tabReg").onclick = () => { $("#regForm").classList.remove("hidden"); $("#loginForm").classList.add("hidden"); $("#tabReg").classList.remove("light"); $("#tabLogin").classList.add("light"); };
+$("#btnReg").onclick = async () => {
+  const name = $("#rgName").value.trim(), contact = normContact($("#rgContact").value), pass = $("#rgPass").value;
+  if(name.length < 2) return toast("Isi nama dulu ya");
+  if(!contact) return toast("Isi email atau nomor HP dulu");
+  if(pass.length < 6) return toast("Kata sandi minimal 6 huruf");
+  try{
+    const dup = await get("members", "&contact=eq." + encodeURIComponent(contact));
+    if(dup.length) return toast("Email/HP ini sudah terdaftar. Coba Masuk saja.");
+    const code = String(Math.floor(100000 + Math.random()*900000));
+    await ins("otp_codes", { contact, code_hash: await sha(code + contact), expires_at: new Date(Date.now() + 10*60000).toISOString() });
+    pendingReg = { name, contact, passHash: await sha(pass + contact) };
+    $("#otpShown").textContent = code;
+    $("#otpArea").classList.remove("hidden");
+    toast("Kode OTP dibuat — lihat kotak kuning");
+  }catch(e){ toast("Gagal: " + e.message); }
+};
+$("#btnOtp").onclick = async () => {
+  if(!pendingReg) return toast("Tekan tombol Daftar dulu");
+  const code = $("#rgOtp").value.trim();
+  try{
+    const rows = await get("otp_codes", "&contact=eq." + encodeURIComponent(pendingReg.contact) + "&order=created_at.desc&limit=1");
+    const row = rows[0];
+    if(!row) return toast("Kode tidak ditemukan, minta kode baru");
+    if(new Date(row.expires_at) < new Date()) return toast("Kode sudah kedaluwarsa, minta kode baru");
+    if(row.attempts >= 5) return toast("Terlalu banyak salah, minta kode baru");
+    if(await sha(code + pendingReg.contact) !== row.code_hash){ await upd("otp_codes", "id=eq." + row.id, { attempts: row.attempts + 1 }); return toast("Kode salah"); }
+    await del("otp_codes", "id=eq." + row.id);
+    const approvedCount = await get("members", "&status=eq.approved&select=id");
+    const status = approvedCount.length === 0 ? "approved" : "pending";
+    const created = await ins("members", { name: pendingReg.name, contact: pendingReg.contact, password_hash: pendingReg.passHash, status });
+    pendingReg = null; $("#otpArea").classList.add("hidden");
+    if(status === "approved"){ startSession(created[0]); toast("Selamat datang! Kamu member pertama 🎉"); }
+    else toast("Pendaftaran terkirim! Tunggu persetujuan Ketua Forum dulu ya 🙏");
+  }catch(e){ toast("Gagal: " + e.message); }
+};
+$("#btnLogin").onclick = async () => {
+  const contact = normContact($("#liContact").value), pass = $("#liPass").value;
+  if(!contact || !pass) return toast("Isi email/HP dan kata sandi");
+  try{
+    const rows = await get("members", "&contact=eq." + encodeURIComponent(contact));
+    const m = rows[0];
+    if(!m) return toast("Akun tidak ditemukan. Daftar dulu ya");
+    if(m.password_hash !== await sha(pass + contact)) return toast("Kata sandi salah");
+    if(m.status === "pending") return toast("Akunmu masih menunggu persetujuan Ketua Forum 🙏");
+    if(m.status === "rejected") return toast("Maaf, pendaftaranmu ditolak Ketua Forum");
+    startSession(m);
+  }catch(e){ toast("Gagal: " + e.message); }
+};
+function startSession(m){ me = m; localStorage.setItem("ftb_member", m.id); enterApp(); }
+$("#btnLogout").onclick = () => { if(confirm("Keluar dari Forum Tanak Beak?")){ localStorage.removeItem("ftb_member"); location.reload(); } };
+async function enterApp(){
+  $("#authView").classList.add("hidden"); $("#appView").classList.remove("hidden");
+  await refreshMembers();
+  if(!memberById[me.id]){ const fresh = await get("members", "&id=eq." + me.id); if(fresh[0]) me = fresh[0]; }
+  renderHeader(); go("forum"); startPolling();
+}
+function renderHeader(){ $("#myAvatar").outerHTML = avatarHtml(me).replace('class="avatar', 'id="myAvatar" class="avatar').replace("<div", '<div style="width:38px;height:38px;font-size:18px"'); $("#myRole").textContent = roleLabel(me) + " • " + me.name; }
+/* ================= NAV ================= */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
+function go(tab){
+  curTab = tab; curPage = tab === "chat" ? "chat" : tab;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if(tab === "forum") renderForum(); else if(tab === "chat") renderChatList(); else if(tab === "profil") renderProfil();
+  window.scrollTo(0,0);
+}
+function openPage(page){ curPage = page; if(page === "member") renderMember(); else if(page === "galeri") renderGaleri(); else if(page === "arisan") renderArisan(); else if(page === "tabungan") renderTabungan(); window.scrollTo(0,0); }
+function backBar(title){ return `<div class="row" style="padding:12px 12px 0"><button class="btn small light" onclick="go('forum')">← Kembali</button><h2 style="margin:0 0 0 4px">${title}</h2></div>`; }
+async function unreadTotal(){ if(!me) return 0; const rows = await get("chat_messages", "&receiver_id=eq." + me.id + "&read_at=is.null&select=id"); return rows.length; }
+function startPolling(){ if(pollTimer) clearInterval(pollTimer); const tick = async () => { try{ const n = await unreadTotal(); const b = $("#chatBadge"); b.textContent = n; b.classList.toggle("hidden", n === 0); if(curPage === "chatroom" && chatWith) loadRoom(false); if(curPage === "chat") renderChatList(true); }catch(e){} }; tick(); pollTimer = setInterval(tick, 6000); }
+/* ================= FORUM ================= */
+const CATS = ["Pengumuman","Kegiatan & Lomba","Diskusi","Tanya Jawab","Aspirasi"];
+let forumSearch = "", forumSort = "new";
+async function renderForum(){
+  const main = $("#mainArea");
+  main.innerHTML = `<div class="stories" id="storyStrip"></div>
+  <div class="card">
+    <h2>📌 Menu Forum</h2>
+    <div class="grid">
+      <button class="tile" onclick="openPage('member')"><span class="ic">👥</span>Member<br><span class="small" id="memberCount"></span></button>
+      <button class="tile" onclick="openPage('galeri')"><span class="ic">🖼️</span>Galeri Momen</button>
+      <button class="tile" onclick="openPage('arisan')"><span class="ic">🎡</span>Arisan</button>
+      <button class="tile" onclick="openPage('tabungan')"><span class="ic">🐷</span>Tabungan</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><b style="flex:1">✍️ Buat Postingan</b><select id="postCat" class="cat-sel">${CATS.map(c=>`<option>${c}</option>`).join("")}</select></div>
+    <div style="height:8px"></div>
+    <textarea id="postText" placeholder="Tulis sesuatu untuk warga forum..."></textarea>
+    <div style="height:8px"></div>
+    <button class="btn" id="btnPost">Kirim Postingan</button>
+    <div style="height:12px"></div>
+    <div class="searchrow"><input id="postSearch" placeholder="🔍 Cari postingan..." value="${esc(forumSearch)}">
+    <select id="postSort" class="cat-sel"><option value="new" ${forumSort==="new"?"selected":""}>Terbaru</option><option value="hot" ${forumSort==="hot"?"selected":""}>Paling Ramai</option></select></div>
+  </div>
+  <div id="postList"></div>`;
+  $("#memberCount").textContent = members.length + " member terdaftar";
+  $("#btnPost").onclick = async () => { const t = $("#postText").value.trim(); if(!t) return toast("Tulis dulu postingannya"); try{ await ins("posts", { author_id: me.id, category: $("#postCat").value, content: t }); renderForum(); }catch(e){ toast("Gagal: " + e.message); } };
+  $("#postSearch").oninput = e => { forumSearch = e.target.value; loadPosts(); };
+  $("#postSort").onchange = e => { forumSort = e.target.value; loadPosts(); };
+  loadStories(); loadPosts();
+}
+async function loadStories(){
+  const strip = $("#storyStrip"); if(!strip) return;
+  const since = new Date(Date.now() - 24*3600*1000).toISOString();
+  let stories = [];
+  try{ stories = await get("stories", "&created_at=gt." + since + "&order=created_at.desc"); }catch(e){}
+  const groups = {}; stories.forEach(s => { (groups[s.uploader_id] = groups[s.uploader_id] || []).push(s); });
+  let html = `<button class="story" onclick="storyUpload()"><div class="ring mine">${avatarHtml(me)}</div><span>Story Kamu ＋</span></button>`;
+  for(const uid in groups){ if(uid === me.id) continue; const m = memberById[uid]; if(!m) continue; html += `<button class="story" onclick="viewStories('${uid}')"><div class="ring">${avatarHtml(m)}</div><span>${esc(m.name.split(" ")[0])}</span></button>`; }
+  if(groups[me.id]) html += `<button class="story" onclick="viewStories('${me.id}')"><div class="ring">${avatarHtml(me)}</div><span>Story Kamu</span></button>`;
+  strip.innerHTML = html;
+  window._storyGroups = groups;
+}
+function storyUpload(){
+  openModal(`<h2>📸 Buat Story</h2><p class="small">Foto maks 4 MB, video maks 10 MB. Story hilang sendiri setelah 24 jam.</p>
+  <div style="height:10px"></div><input type="file" id="stFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
+  <div style="height:8px"></div><input id="stCap" placeholder="Keterangan (boleh kosong)">
+  <div style="height:12px"></div><button class="btn" id="stGo">Pasang Story</button>`);
+  $("#stGo").onclick = async () => { const f = $("#stFile").files[0]; if(!f) return toast("Pilih foto/video dulu"); const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ const path = await uploadMedia(f, "stories"); await ins("stories", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#stCap").value.trim() }); closeModal(); loadStories(); toast("Story terpasang 🎉"); }catch(e){ toast("Gagal: " + e.message); } };
+}
+function viewStories(uid){
+  const list = (window._storyGroups || {})[uid] || []; if(!list.length) return;
+  const m = memberById[uid] || me; let idx = 0;
+  const show = () => {
+    const s = list[idx]; const left = Math.max(0, Math.round((new Date(s.expires_at) - Date.now())/3600000));
+    $("#viewerRoot").innerHTML = `<div class="viewer">
+      <div class="row" style="padding:10px;color:#fff">${avatarHtml(m)}<b style="flex:1">${esc(m.name)} <span style="font-weight:400;font-size:12px;opacity:.8">• ${ago(s.created_at)} • sisa ${left} jam</span></b>
+      ${uid === me.id ? `<button onclick="deleteStory('${s.id}')" style="background:none;color:#fff;font-size:18px">🗑️</button>` : ""}
+      <button onclick="closeViewer()" style="background:none;color:#fff;font-size:22px">✕</button></div>
+      <div class="vbar"><i style="width:${((idx+1)/list.length)*100}%"></i></div>
+      ${s.media_type === "video" ? `<video src="${mediaUrl(s.media_path)}" autoplay controls playsinline></video>` : `<img src="${mediaUrl(s.media_path)}" alt="">`}
+      ${s.caption ? `<div style="color:#fff;text-align:center;padding:10px">${esc(s.caption)}</div>` : ""}
+      <div class="row" style="padding:8px"><button class="btn small light" id="svPrev" style="flex:1">← Sebelumnya</button><button class="btn small light" id="svNext" style="flex:1">Berikutnya →</button></div>
+    </div>`;
+    if(window._storyTimer) clearTimeout(window._storyTimer);
+    if(s.media_type === "photo"){ window._storyTimer = setTimeout(() => { if(idx < list.length - 1){ idx++; show(); } else closeViewer(); }, 5000); }
+    const v = $("#viewerRoot video"); if(v) v.onended = () => { if(idx < list.length - 1){ idx++; show(); } else closeViewer(); };
+    $("#svPrev").onclick = () => { if(idx > 0){ idx--; show(); } };
+    $("#svNext").onclick = () => { if(idx < list.length - 1){ idx++; show(); } else closeViewer(); };
+  };
+  show();
+}
+async function deleteStory(id){ if(!confirm("Hapus story ini?")) return; try{ await del("stories", "id=eq." + id); closeViewer(); loadStories(); }catch(e){ toast("Gagal: " + e.message); } }
+async function loadPosts(){
+  const box = $("#postList"); if(!box) return;
+  let posts = [], comments = [], likes = [];
+  try{ posts = await get("posts", "&order=created_at.desc"); comments = await get("comments"); likes = await get("post_likes"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
+  const cc = {}, lc = {}, likedByMe = {};
+  comments.forEach(c => cc[c.post_id] = (cc[c.post_id]||0) + 1);
+  likes.forEach(l => { lc[l.post_id] = (lc[l.post_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.post_id] = true; });
+  let list = posts.filter(p => !forumSearch || p.content.toLowerCase().includes(forumSearch.toLowerCase()));
+  if(forumSort === "hot") list.sort((a,b) => ((lc[b.id]||0) + (cc[b.id]||0)) - ((lc[a.id]||0) + (cc[a.id]||0)));
+  if(!list.length){ box.innerHTML = `<div class="card" style="text-align:center;padding:26px"><div style="font-size:34px">🌱</div><b>Belum ada postingan</b><p class="small">Jadilah yang pertama berbagi di forum!</p></div>`; return; }
+  box.innerHTML = list.map(p => { const a = memberById[p.author_id] || { name: "Member", avatar_color:"#999", avatar_emoji:"🙂" }; return `
+  <div class="card post">
+    <div class="meta">${avatarHtml(a)}<div class="grow"><b>${esc(a.name)}</b> ${ketuaId===a.id?"👑":""}<div class="small">${ago(p.created_at)}</div></div><span class="cat">${esc(p.category)}</span></div>
+    <p>${esc(p.content)}</p>
+    <div class="actions">
+      <button class="${likedByMe[p.id]?"liked":""}" onclick="toggleLike('${p.id}', ${likedByMe[p.id]})">❤️ ${lc[p.id]||0} Suka</button>
+      <button onclick="toggleComments('${p.id}')">💬 ${cc[p.id]||0} Komentar</button>
+      ${p.author_id === me.id ? `<button onclick="deletePost('${p.id}')">🗑️ Hapus</button>` : ""}
+    </div>
+    <div id="cbox-${p.id}" class="hidden"></div>
+  </div>`; }).join("");
+  window._comments = comments;
+}
+async function toggleLike(pid, liked){ try{ if(liked) await del("post_likes", "post_id=eq." + pid + "&member_id=eq." + me.id); else await ins("post_likes", { post_id: pid, member_id: me.id }); loadPosts(); }catch(e){ toast("Gagal: " + e.message); } }
+async function deletePost(pid){ if(!confirm("Hapus postingan ini?")) return; try{ await del("posts", "id=eq." + pid); loadPosts(); }catch(e){ toast("Gagal: " + e.message); } }
+function toggleComments(pid){
+  const box = $("#cbox-" + pid); if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
+  const list = (window._comments || []).filter(c => c.post_id === pid);
+  box.innerHTML = list.map(c => { const a = memberById[c.author_id] || { name:"Member" }; return `<div class="comment"><b>${esc(a.name)}</b> <span class="small">${ago(c.created_at)}</span><br>${esc(c.content)}</div>`; }).join("")
+    + `<div class="row" style="margin-top:8px"><input id="ci-${pid}" placeholder="Tulis komentar..."><button class="btn small" onclick="sendComment('${pid}')">Kirim</button></div>`;
+  box.classList.remove("hidden");
+}
+async function sendComment(pid){ const inp = $("#ci-" + pid); const t = inp.value.trim(); if(!t) return; try{ await ins("comments", { post_id: pid, author_id: me.id, content: t }); loadPosts().then(() => toggleComments(pid)); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= MEMBER ================= */
+async function renderMember(){
+  const main = $("#mainArea"); await refreshMembers();
+  const votes = await get("votes"); const count = {}; let myVote = null;
+  votes.forEach(v => { count[v.candidate_id] = (count[v.candidate_id]||0) + 1; if(v.voter_id === me.id) myVote = v.candidate_id; });
+  let pendingHtml = "";
+  if(isKetua()){
+    const pend = await get("members", "&status=eq.pending&order=created_at.asc");
+    if(pend.length) pendingHtml = `<div class="card"><h2>🕐 Menunggu Persetujuan (${pend.length})</h2>` + pend.map(p => `<div class="list-row">${avatarHtml(p)}<div class="grow"><b>${esc(p.name)}</b><div class="small">${ago(p.created_at)}</div></div><button class="btn small" onclick="approveMember('${p.id}')">Setujui</button><button class="btn small danger" onclick="rejectMember('${p.id}')">Tolak</button></div>`).join("") + `</div>`;
+  }
+  main.innerHTML = backBar("Member") + `
+  <div class="card"><div class="row">${avatarHtml(me, "lg")}<div class="grow"><b style="font-size:17px">${esc(me.name)}</b><div class="small">${roleLabel(me)}</div><div class="small">${esc(me.bio || "Belum ada bio")}</div></div></div>
+  <div style="height:10px"></div><button class="btn" onclick="go('profil')">✏️ Edit Profil</button></div>
+  ${pendingHtml}
+  <div class="card"><h2>🗳️ Voting Ketua Forum</h2>
+  <p class="small">${ketuaId ? "Ketua saat ini: <b>" + esc(memberById[ketuaId]?.name || "") + "</b> 👑" : "Belum ada ketua tunggal (suara tertinggi masih seri atau belum ada suara)."} Tiap member 1 suara, boleh diganti kapan saja.</p>
+  <div style="height:6px"></div>
+  ${members.map(m => `<div class="list-row">${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b> ${ketuaId===m.id?"👑":""}<div class="small">${count[m.id]||0} suara</div></div>${myVote===m.id ? `<span class="cat">Pilihanmu ✓</span>` : `<button class="btn small light" onclick="castVote('${m.id}')">Pilih</button>`}</div>`).join("")}
+  </div>
+  <div class="card"><h2>👥 Semua Member (${members.length})</h2>
+  ${members.map(m => `<div class="list-row">${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b> ${ketuaId===m.id?"👑":""}<div class="small">${esc(m.bio || roleLabel(m))}</div></div>${m.id !== me.id ? `<button class="btn small" onclick="openChat('${m.id}')">💬 Chat</button>` : ""}</div>`).join("")}
+  </div>`;
+}
+async function castVote(cid){ try{ await del("votes", "voter_id=eq." + me.id); await ins("votes", { voter_id: me.id, candidate_id: cid }); renderMember(); toast("Suara tercatat 🗳️"); }catch(e){ toast("Gagal: " + e.message); } }
+async function approveMember(id){ try{ await upd("members", "id=eq." + id, { status: "approved" }); renderMember(); toast("Member disetujui ✅"); }catch(e){ toast("Gagal: " + e.message); } }
+async function rejectMember(id){ if(!confirm("Tolak pendaftar ini?")) return; try{ await upd("members", "id=eq." + id, { status: "rejected" }); renderMember(); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= PROFIL ================= */
+const COLORS = ["#25D366","#128C7E","#34B7F1","#FF9800","#E91E63","#9C27B0","#3F51B5","#795548"];
+const EMOJIS = ["😊","😎","🤠","🦁","🐯","🌟","🔥","⚽","🎸","🚀","🌻","🦋"];
+function renderProfil(){
+  $("#mainArea").innerHTML = `<div class="card" style="text-align:center">
+    <div style="display:flex;justify-content:center">${avatarHtml(me, "lg")}</div>
+    <h2 style="margin-top:8px">${esc(me.name)}</h2><p class="small">${roleLabel(me)}</p>
+    <div style="height:10px"></div>
+    <label class="btn light" style="display:block;padding:12px">📷 Pasang / Ganti Foto Profil<input type="file" id="pfPhoto" accept="image/jpeg,image/png,image/webp" class="hidden"></label>
+    ${me.photo_path ? `<div style="height:8px"></div><button class="btn danger" id="pfDelPhoto">Hapus Foto Profil</button>` : ""}
+  </div>
+  <div class="card"><h2>✏️ Edit Profil</h2>
+    <label class="small">Nama tampil</label><input id="pfName" value="${esc(me.name)}"><div style="height:8px"></div>
+    <label class="small">Bio</label><input id="pfBio" value="${esc(me.bio || "")}" placeholder="Contoh: Siswa SMK, suka futsal"><div style="height:10px"></div>
+    <label class="small">Warna avatar</label><div class="chips" id="pfColors">${COLORS.map(c => `<button data-c="${c}" style="background:${c};width:38px;height:38px;border-radius:50%;border:${me.avatar_color===c ? "3px solid #111" : "3px solid #fff"}"></button>`).join("")}</div>
+    <label class="small">Emoji avatar</label><div class="chips" id="pfEmojis">${EMOJIS.map(e => `<button data-e="${e}" style="font-size:20px;background:${me.avatar_emoji===e ? "#cdeffd" : "#f1f1f1"}">${e}</button>`).join("")}</div>
+    <div style="height:8px"></div><button class="btn" id="pfSave">Simpan Profil</button>
+  </div>`;
+  let color = me.avatar_color, emoji = me.avatar_emoji;
+  $("#pfColors").onclick = e => { const c = e.target.dataset.c; if(c){ color = c; renderProfilKeep(color, emoji); } };
+  $("#pfEmojis").onclick = e => { const em = e.target.dataset.e; if(em){ emoji = em; renderProfilKeep(color, emoji); } };
+  function renderProfilKeep(c, em){ me.avatar_color = c; me.avatar_emoji = em; renderProfil(); }
+  $("#pfPhoto").onchange = async e => { const f = e.target.files[0]; if(!f) return; if(f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ const path = await uploadMedia(f, "avatars"); await upd("members", "id=eq." + me.id, { photo_path: path }); me.photo_path = path; renderHeader(); renderProfil(); toast("Foto profil terpasang 📷"); }catch(err){ toast("Gagal: " + err.message); } };
+  const delBtn = $("#pfDelPhoto"); if(delBtn) delBtn.onclick = async () => { try{ await upd("members", "id=eq." + me.id, { photo_path: null }); me.photo_path = null; renderHeader(); renderProfil(); }catch(err){ toast("Gagal: " + err.message); } };
+  $("#pfSave").onclick = async () => { const name = $("#pfName").value.trim(); if(name.length < 2) return toast("Nama terlalu pendek"); try{ await upd("members", "id=eq." + me.id, { name, bio: $("#pfBio").value.trim(), avatar_color: color, avatar_emoji: emoji }); me.name = name; me.bio = $("#pfBio").value.trim(); await refreshMembers(); renderHeader(); toast("Profil tersimpan ✅"); }catch(err){ toast("Gagal: " + err.message); } };
+}
+/* ================= CHAT ================= */
+async function renderChatList(soft = false){
+  if(!soft){ $("#mainArea").innerHTML = `<div class="card"><h2>💬 Chat Pribadi</h2><p class="small">Pilih member untuk mulai atau lanjutkan obrolan.</p></div><div id="chatList"></div>`; }
+  let msgs = [];
+  try{ msgs = await get("chat_messages", "&or=(sender_id.eq." + me.id + ",receiver_id.eq." + me.id + ")&order=created_at.desc"); }catch(e){}
+  const last = {}, unread = {};
+  msgs.forEach(m => { const other = m.sender_id === me.id ? m.receiver_id : m.sender_id; if(!last[other]) last[other] = m; if(m.receiver_id === me.id && !m.read_at) unread[other] = (unread[other]||0) + 1; });
+  const others = members.filter(m => m.id !== me.id);
+  others.sort((a,b) => ((last[b.id]?.created_at || "") > (last[a.id]?.created_at || "") ? 1 : -1));
+  const box = $("#chatList"); if(!box) return;
+  box.innerHTML = `<div style="background:#fff;margin:10px 12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08)">` + others.map(m => { const l = last[m.id]; return `<div class="chatlist-row" onclick="openChat('${m.id}')">${avatarHtml(m)}<div class="grow"><div class="row"><b style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)}</b><span class="small">${l ? ago(l.created_at) : ""}</span></div><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l ? esc((l.sender_id === me.id ? "Kamu: " : "") + l.content) : "Ketuk untuk mulai chat"}</div></div>${unread[m.id] ? `<span class="badge" style="position:static">${unread[m.id]}</span>` : ""}</div>`; }).join("") + `</div>`;
+}
+function openChat(uid){ chatWith = uid; curPage = "chatroom"; document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === "chat")); renderRoom(); }
+async function renderRoom(){
+  const m = memberById[chatWith] || { name: "Member" };
+  $("#mainArea").innerHTML = `<div class="chatwrap">
+    <div class="row" style="background:#fff;padding:9px 12px;border-bottom:1px solid var(--line)"><button class="btn small light" onclick="go('chat')">←</button>${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b><div class="small">${roleLabel(m)}</div></div></div>
+    <div class="msgs" id="roomMsgs"></div>
+    <div class="chatbar"><input id="roomInput" placeholder="Ketik pesan..."><button id="roomSend">➤</button></div>
+  </div>`;
+  $("#roomSend").onclick = sendRoomMsg;
+  $("#roomInput").addEventListener("keydown", e => { if(e.key === "Enter") sendRoomMsg(); });
+  await loadRoom(true);
+}
+async function loadRoom(scroll){
+  const box = $("#roomMsgs"); if(!box || curPage !== "chatroom") return;
+  let msgs = [];
+  try{ msgs = await get("chat_messages", "&or=(and(sender_id.eq." + me.id + ",receiver_id.eq." + chatWith + "),and(sender_id.eq." + chatWith + ",receiver_id.eq." + me.id + "))&order=created_at.asc"); }catch(e){ return; }
+  box.innerHTML = msgs.map(m => { const mine = m.sender_id === me.id; const t = new Date(m.created_at).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" }); return `<div class="msg ${mine ? "me" : "them"}">${esc(m.content)}<span class="t">${t}${mine ? (m.read_at ? " ✓✓" : " ✓") : ""}</span></div>`; }).join("") || `<p class="small" style="text-align:center">Belum ada pesan. Sapa duluan yuk 👋</p>`;
+  if(scroll) box.scrollTop = box.scrollHeight;
+  const unreads = msgs.filter(m => m.receiver_id === me.id && !m.read_at);
+  for(const u of unreads){ try{ await upd("chat_messages", "id=eq." + u.id, { read_at: new Date().toISOString() }); }catch(e){} }
+}
+async function sendRoomMsg(){ const inp = $("#roomInput"); const t = inp.value.trim(); if(!t) return; inp.value = ""; try{ await ins("chat_messages", { sender_id: me.id, receiver_id: chatWith, content: t }); loadRoom(true); }catch(e){ toast("Gagal kirim: " + e.message); } }
+/* ================= GALERI ================= */
+async function renderGaleri(){
+  $("#mainArea").innerHTML = backBar("Galeri Momen") + `
+  <div class="card"><h2>🖼️ Unggah Momen</h2><p class="small">Foto (JPG/PNG/WebP) maks 4 MB • Video (MP4/WebM) maks 10 MB</p>
+  <div style="height:8px"></div><input id="galCap" placeholder="Keterangan momen...">
+  <div style="height:8px"></div><label class="btn" style="display:block;text-align:center;padding:12px">📤 Pilih Foto / Video<input type="file" id="galFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" class="hidden"></label></div>
+  <div class="gal" id="galGrid"></div>`;
+  $("#galFile").onchange = async e => { const f = e.target.files[0]; if(!f) return; const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ toast("Mengunggah..."); const path = await uploadMedia(f, "gallery"); await ins("gallery_moments", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#galCap").value.trim() }); renderGaleri(); toast("Momen terunggah 🎉"); }catch(err){ toast("Gagal: " + err.message); } };
+  let moments = [], likes = [];
+  try{ moments = await get("gallery_moments", "&order=created_at.desc"); likes = await get("gallery_likes"); }catch(e){}
+  const lc = {}, likedByMe = {}; likes.forEach(l => { lc[l.moment_id] = (lc[l.moment_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.moment_id] = true; });
+  window._moments = moments; window._galLikes = lc; window._galLiked = likedByMe;
+  $("#galGrid").innerHTML = moments.map(mo => `<div class="cell" onclick="viewMoment('${mo.id}')">${mo.media_type === "video" ? `<video src="${mediaUrl(mo.media_path)}" muted preload="metadata"></video><span class="vtag">▶ Video</span>` : `<img src="${mediaUrl(mo.media_path)}" loading="lazy" alt="">`}</div>`).join("") || `<p class="small" style="padding:14px">Belum ada momen. Unggah yang pertama yuk 📸</p>`;
+}
+function viewMoment(id){
+  const mo = (window._moments || []).find(x => x.id === id); if(!mo) return;
+  const up = memberById[mo.uploader_id] || { name: "Member" }; const liked = window._galLiked[id];
+  openModal(`<div class="row">${avatarHtml(up)}<div class="grow"><b>${esc(up.name)}</b><div class="small">${ago(mo.created_at)}</div></div></div>
+  <div style="height:10px"></div>
+  ${mo.media_type === "video" ? `<video src="${mediaUrl(mo.media_path)}" controls playsinline style="width:100%;border-radius:10px"></video>` : `<img src="${mediaUrl(mo.media_path)}" style="width:100%;border-radius:10px" alt="">`}
+  ${mo.caption ? `<p style="margin-top:9px">${esc(mo.caption)}</p>` : ""}
+  <div style="height:10px"></div>
+  <div class="row"><button class="btn small ${liked ? "danger" : "light"}" onclick="toggleGalLike('${id}', ${liked})">❤️ ${window._galLikes[id] || 0} Suka</button>
+  ${mo.uploader_id === me.id ? `<button class="btn small danger" onclick="deleteMoment('${id}')">🗑️ Hapus</button>` : ""}
+  <button class="btn small light" style="flex:1" onclick="closeModal()">Tutup</button></div>`, true);
+}
+async function toggleGalLike(id, liked){ try{ if(liked) await del("gallery_likes", "moment_id=eq." + id + "&member_id=eq." + me.id); else await ins("gallery_likes", { moment_id: id, member_id: me.id }); closeModal(); renderGaleri(); }catch(e){ toast("Gagal: " + e.message); } }
+async function deleteMoment(id){ if(!confirm("Hapus momen ini?")) return; try{ await del("gallery_moments", "id=eq." + id); closeModal(); renderGaleri(); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= ARISAN ================= */
+let wheelAngle = 0, spinning = false;
+async function renderArisan(){
+  let parts = [], winners = [];
+  try{ parts = await get("arisan_participants", "&order=created_at.asc"); winners = await get("arisan_winners", "&order=won_at.desc"); }catch(e){}
+  window._parts = parts;
+  $("#mainArea").innerHTML = backBar("Arisan") + `
+  <div class="card wheel-wrap"><h2>🎡 Roda Arisan</h2>
+  ${parts.length >= 2 ? `<canvas id="wheel" width="560" height="560"></canvas><div style="font-size:22px;margin:-6px 0 4px">▼</div><button class="btn" id="btnSpin">PUTAR 🎲</button><div id="winBox"></div>` : `<p class="small">Butuh minimal 2 peserta untuk memutar roda.</p>`}
+  </div>
+  <div class="card"><h2>👥 Daftar Peserta <span class="cat">${parts.length} orang</span></h2>
+  <input id="arSearch" placeholder="🔍 Cari nama peserta...">
+  <div id="arList"></div>
+  <div style="height:10px"></div><input id="arName" placeholder="Nama peserta baru">
+  <div style="height:8px"></div><button class="btn light" id="arAdd">＋ Tambah Peserta</button>
+  <div style="height:8px"></div><textarea id="arBulk" placeholder="Tambah banyak nama sekaligus — satu nama per baris, atau pisahkan dengan koma"></textarea>
+  <div style="height:8px"></div><button class="btn light" id="arBulkBtn">＋ Tambah Banyak Sekaligus</button></div>
+  <div class="card"><h2>🏆 Riwayat Pemenang</h2>${winners.length ? winners.map(w => `<div class="list-row"><span style="font-size:19px">🏆</span><div class="grow"><b>${esc(w.participant_name)}</b><div class="small">${new Date(w.won_at).toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" })}</div></div></div>`).join("") : `<p class="small">Belum ada pemenang.</p>`}</div>`;
+  const drawList = (q="") => { $("#arList").innerHTML = parts.map((p,i) => ({ p, i })).filter(x => x.p.name.toLowerCase().includes(q.toLowerCase())).map(x => `<div class="list-row"><span class="cat">${x.i + 1}</span><div class="grow"><b>${esc(x.p.name)}</b></div><button class="btn small light" onclick="editParticipant('${x.p.id}', '${esc(x.p.name)}')">Ubah</button><button class="btn small danger" onclick="delParticipant('${x.p.id}')">Hapus</button></div>`).join("") || `<p class="small">Tidak ada nama cocok.</p>`; };
+  drawList();
+  $("#arSearch").oninput = e => drawList(e.target.value);
+  $("#arAdd").onclick = async () => { const n = $("#arName").value.trim(); if(!n) return; if(parts.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast("Nama sudah ada"); try{ await ins("arisan_participants", { name: n }); renderArisan(); }catch(e){ toast("Gagal: " + e.message); } };
+  $("#arBulkBtn").onclick = async () => { const names = $("#arBulk").value.split(/[\n,]/).map(s => s.trim()).filter(Boolean); if(!names.length) return; const have = new Set(parts.map(p => p.name.toLowerCase())); let added = 0, skipped = 0; for(const n of names){ if(have.has(n.toLowerCase())){ skipped++; continue; } try{ await ins("arisan_participants", { name: n }); have.add(n.toLowerCase()); added++; }catch(e){ skipped++; } } toast(`Ditambahkan ${added}, dilewati ${skipped} (duplikat)`); renderArisan(); };
+  if(parts.length >= 2){ drawWheel(parts); $("#btnSpin").onclick = () => spinWheel(parts); }
+}
+function drawWheel(parts){
+  const cv = $("#wheel"); if(!cv) return; const ctx = cv.getContext("2d"); const N = parts.length; const cols = ["#f94144","#f3722c","#f8961e","#f9c74f","#90be6d","#43aa8b","#577590","#9b5de5","#f15bb5","#00bbf9"];
+  ctx.clearRect(0,0,560,560); ctx.save(); ctx.translate(280,280); ctx.rotate(wheelAngle);
+  for(let i = 0; i < N; i++){ const a0 = (i/N)*Math.PI*2, a1 = ((i+1)/N)*Math.PI*2; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,270,a0,a1); ctx.closePath(); ctx.fillStyle = cols[i % cols.length]; ctx.fill(); ctx.save(); ctx.rotate(a0 + (a1-a0)/2); ctx.textAlign = "right"; ctx.fillStyle = "#fff"; ctx.font = "bold 25px system-ui"; const nm = parts[i].name.length > 14 ? parts[i].name.slice(0,13) + "…" : parts[i].name; ctx.fillText(nm, 255, 9); ctx.restore(); }
+  ctx.restore(); ctx.beginPath(); ctx.arc(280,280,44,0,Math.PI*2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.font = "30px system-ui"; ctx.textAlign = "center"; ctx.fillText("🎡", 280, 291);
+}
+function spinWheel(parts){
+  if(spinning) return; spinning = true;
+  const N = parts.length; const winIdx = Math.floor(Math.random()*N);
+  const seg = (Math.PI*2)/N; const target = Math.PI*2*6 + (Math.PI*2 - (winIdx*seg + seg/2)) - Math.PI/2;
+  const start = wheelAngle, t0 = performance.now(), dur = 5000;
+  const step = now => { const t = Math.min(1, (now - t0)/dur); const ease = 1 - Math.pow(1 - t, 3); wheelAngle = start + (target - start)*ease; drawWheel(parts); if(t < 1) requestAnimationFrame(step); else { spinning = false; $("#winBox").innerHTML = `<div style="font-size:24px;font-weight:800;margin-top:12px">🎉 ${esc(parts[winIdx].name)} 🎉</div><p class="small">Selamat! Pemenang arisan kali ini.</p><div class="row" style="margin-top:8px"><button class="btn small" id="winSave" style="flex:1">Simpan &amp; Tetap di Daftar</button><button class="btn small light" id="winOut" style="flex:1">Simpan &amp; Keluarkan dari Daftar</button></div>`; $("#winSave").onclick = async () => { await ins("arisan_winners", { participant_name: parts[winIdx].name }); renderArisan(); }; $("#winOut").onclick = async () => { await ins("arisan_winners", { participant_name: parts[winIdx].name }); await del("arisan_participants", "id=eq." + parts[winIdx].id); renderArisan(); }; } };
+  requestAnimationFrame(step);
+}
+async function editParticipant(id, old){ const n = prompt("Ubah nama peserta:", old); if(!n || !n.trim() || n.trim() === old) return; if((window._parts||[]).some(p => p.name.toLowerCase() === n.trim().toLowerCase())) return toast("Nama sudah ada"); try{ await upd("arisan_participants", "id=eq." + id, { name: n.trim() }); renderArisan(); }catch(e){ toast("Gagal: " + e.message); } }
+async function delParticipant(id){ if(!confirm("Hapus peserta ini?")) return; try{ await del("arisan_participants", "id=eq." + id); renderArisan(); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= TABUNGAN ================= */
+async function renderTabungan(){
+  let goals = [], deps = [];
+  try{ goals = await get("tabungan_goals", "&order=created_at.desc"); deps = await get("tabungan_deposits", "&order=created_at.asc"); }catch(e){}
+  const sum = {}; deps.forEach(d => sum[d.goal_id] = (sum[d.goal_id]||0) + Number(d.amount));
+  const totSaved = goals.reduce((a,g) => a + (sum[g.id]||0), 0), totTarget = goals.reduce((a,g) => a + Number(g.target_amount), 0), reached = goals.filter(g => (sum[g.id]||0) >= Number(g.target_amount)).length;
+  const pct = totTarget ? Math.min(100, Math.round(totSaved/totTarget*100)) : 0;
+  $("#mainArea").innerHTML = backBar("Tabungan") + `
+  <div class="card" style="background:linear-gradient(135deg,#128C7E,#25D366);color:#fff">
+    <div class="small" style="color:#eafff3">💰 Saldo Total Tabungan</div>
+    <div style="font-size:27px;font-weight:800">${rp(totSaved)}</div>
+    <div class="progress" style="background:rgba(255,255,255,.35)"><i style="width:${pct}%;background:#fff"></i></div>
+    <div class="kv"><span>Total target</span><b>${rp(totTarget)}</b></div>
+    <div class="kv"><span>Sisa</span><b>${rp(Math.max(0, totTarget - totSaved))}</b></div>
+    <div class="kv"><span>Target tercapai</span><b>${reached} dari ${goals.length}</b></div>
+  </div>
+  <div class="card"><button class="btn light" id="tgToggle">＋ Buat Target Tabungan Baru</button>
+    <div id="tgForm" class="hidden" style="margin-top:10px"><input id="tgItem" placeholder="Mau beli apa? Contoh: Sepeda baru"><div style="height:8px"></div><input id="tgPrice" type="number" inputmode="numeric" placeholder="Harga target (Rp)"><div style="height:10px"></div><button class="btn" id="tgCreate">Simpan Target</button></div>
+  </div>
+  <div id="goalList">${goals.map(g => { const s = sum[g.id]||0, t = Number(g.target_amount), p = Math.min(100, Math.round(s/t*100)), done = s >= t, mine = g.owner_id === me.id, owner = memberById[g.owner_id]; return `
+  <div class="card"><div class="row"><b style="flex:1">🎯 ${esc(g.item_name)}</b>${done ? `<span class="cat">🎉 Tercapai!</span>` : ""}</div>
+    <div class="small">oleh ${esc(owner?.name || "Member")} • Terkumpul ${rp(s)} dari ${rp(t)} (${p}%) • Sisa ${rp(Math.max(0, t - s))}</div>
+    <div class="progress"><i style="width:${p}%"></i></div>
+    ${mine ? `<div class="chips">${[10000,25000,50000,100000].map(a => `<button onclick="quickDeposit('${g.id}', ${a})">+ ${rp(a)}</button>`).join("")}</div>
+    <div class="row"><input id="dep-${g.id}" type="number" inputmode="numeric" placeholder="Jumlah setoran lain (Rp)"><button class="btn small" onclick="customDeposit('${g.id}')">Setor</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn small light" style="flex:1" onclick="toggleHistory('${g.id}')">🧾 Riwayat Setoran</button><button class="btn small danger" onclick="deleteGoal('${g.id}')">Hapus Target</button></div>
+    <div id="hist-${g.id}" class="hidden">${deps.filter(d => d.goal_id === g.id).slice().reverse().map(d => `<div class="comment">+ ${rp(d.amount)} <span class="small">${ago(d.created_at)}${d.note ? " • " + esc(d.note) : ""}</span></div>`).join("") || `<p class="small">Belum ada setoran.</p>`}</div>` : ""}
+  </div>`; }).join("") || `<div class="card" style="text-align:center">Belum ada target tabungan. Buat yang pertama yuk 🐷</div>`}
+  </div>`;
+  $("#tgToggle").onclick = () => $("#tgForm").classList.toggle("hidden");
+  $("#tgCreate").onclick = async () => { const item = $("#tgItem").value.trim(), price = parseInt($("#tgPrice").value, 10); if(!item || !price || price <= 0) return toast("Isi nama barang dan harga yang benar"); try{ await ins("tabungan_goals", { owner_id: me.id, item_name: item, target_amount: price }); renderTabungan(); }catch(e){ toast("Gagal: " + e.message); } };
+}
+async function quickDeposit(gid, amt){ try{ await ins("tabungan_deposits", { goal_id: gid, amount: amt }); renderTabungan(); toast("Setoran tercatat 💰"); }catch(e){ toast("Gagal: " + e.message); } }
+async function customDeposit(gid){ const v = parseInt($("#dep-" + gid).value, 10); if(!v || v <= 0) return toast("Isi jumlah setoran dulu"); quickDeposit(gid, v); }
+function toggleHistory(gid){ $("#hist-" + gid).classList.toggle("hidden"); }
+async function deleteGoal(gid){ if(!confirm("Hapus target tabungan ini beserta setorannya?")) return; try{ await del("tabungan_goals", "id=eq." + gid); renderTabungan(); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= BOOT ================= */
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+(async () => { const saved = localStorage.getItem("ftb_member"); if(saved){ try{ const rows = await get("members", "&id=eq." + saved); if(rows[0] && rows[0].status === "approved"){ me = rows[0]; enterApp(); } else localStorage.removeItem("ftb_member"); }catch(e){} } })();
+</script>
+</body>
+</html>
