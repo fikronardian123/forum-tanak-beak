@@ -29,8 +29,8 @@ header .hbtn{background:rgba(255,255,255,.18);color:#fff;width:38px;height:38px;
 header .hbtn svg.lic{width:20px;height:20px;stroke:#fff}
 header .title{font-size:18px;font-weight:700;flex:1}
 header .sub{font-size:12px;opacity:.85}
-.avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;flex:none;overflow:hidden;background:#999}
-.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;flex:none;overflow:hidden;background:#999;position:relative}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .avatar.lg{width:56px;height:56px;font-size:26px}
 nav{position:sticky;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;box-shadow:0 -1px 8px rgba(14,122,92,.06)}
 nav button{flex:1;background:none;padding:9px 0 11px;font-size:11.5px;color:var(--muted);border-radius:0;position:relative}
@@ -148,8 +148,8 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .mb-row.tap{cursor:pointer}
 .mb-row .grow{flex:1;min-width:0}
 .mb-avwrap{position:relative;flex:none;width:52px;height:52px}
-.mb-av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;overflow:hidden}
-.mb-av img{width:100%;height:100%;object-fit:cover}
+.mb-av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;overflow:hidden;position:relative}
+.mb-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mb-dot{position:absolute;right:0;bottom:0;width:14px;height:14px;border-radius:50%;background:#2FA97C;border:2.5px solid #fff}
 .mb-name{font-size:15.5px;font-weight:700}
 .mb-status{font-size:13px;color:var(--muted);margin-top:1px}
@@ -241,6 +241,7 @@ h2 svg.lic{color:var(--green2)}
       <div class="sub" id="myRole">Anggota</div>
     </div>
     <span id="liveDot" class="live-dot hidden">● Live</span>
+    <button class="hbtn hidden" id="forumSearchBtn" onclick="toggleForumSearch()" aria-label="Cari postingan"><svg class="lic"><use href="#i-search"/></svg></button>
     <button class="hbtn" onclick="openNotif()" aria-label="Notifikasi"><svg class="lic"><use href="#i-bell"/></svg><span id="notifBadge" class="badge hidden" style="top:-5px;right:-7px">0</span></button>
   </header>
   <main id="mainArea"></main>
@@ -259,7 +260,7 @@ h2 svg.lic{color:var(--green2)}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.10.0";
+const APP_VERSION = "2.11.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -329,7 +330,7 @@ async function showViewers(table, itemId, title){
 }
 async function uploadMedia(file, folder){ const ext = (file.name.split(".").pop() || "bin").toLowerCase(); const path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,9) + "." + ext; const r = await fetch(SB_URL + "/storage/v1/object/media/" + path, { method:"POST", headers:{ "apikey": SB_KEY, "Authorization":"Bearer " + SB_KEY, "Content-Type": file.type || "application/octet-stream", "x-upsert":"true" }, body: file }); if(!r.ok) throw new Error("Gagal mengunggah file"); return path; }
 const mediaUrl = p => p ? (SB_URL + "/storage/v1/object/public/media/" + p) : "";
-function avatarHtml(m, cls=""){ if(!m) return `<div class="avatar ${cls}">?</div>`; if(m.photo_path) return `<div class="avatar ${cls}"><img src="${mediaUrl(m.photo_path)}" alt=""></div>`; return `<div class="avatar ${cls}" style="background:${esc(m.avatar_color||"#999")}">${esc(m.avatar_emoji||"😊")}</div>`; }
+function avatarHtml(m, cls=""){ if(!m) return `<div class="avatar ${cls}">?</div>`; if(m.photo_path) return `<div class="avatar ${cls}" style="background:${esc(m.avatar_color||"#2FA97C")}">${esc(initialsOf(m.name))}<img src="${mediaUrl(m.photo_path)}" alt="" onerror="this.remove()"></div>`; return `<div class="avatar ${cls}" style="background:${esc(m.avatar_color||"#999")}">${esc(m.avatar_emoji||"😊")}</div>`; }
 function openModal(html, center=false){ $("#modalRoot").innerHTML = `<div class="modal ${center?"center":""}"><div class="sheet">${html}</div></div>`; $("#modalRoot .modal").addEventListener("click", e => { if(e.target.classList.contains("modal")) closeModal(); }); }
 function closeModal(){ $("#modalRoot").innerHTML = ""; }
 function closeViewer(){ $("#viewerRoot").innerHTML = ""; if(window._storyTimer){ clearTimeout(window._storyTimer); window._storyTimer = null; } }
@@ -508,6 +509,7 @@ $("#btnRsSave").onclick = async () => {
 };
 async function enterApp(){
   $("#authView").classList.add("hidden"); $("#appView").classList.remove("hidden");
+  renderHeader(); // cat avatar header secepatnya agar tidak tampil lingkaran abu-abu kosong
   await refreshMembers();
   if(!memberById[me.id]){ const fresh = await get("members", "&id=eq." + me.id); if(fresh[0]) me = fresh[0]; }
   const hasForum = await ensureActiveForum();
@@ -520,13 +522,14 @@ function renderHeader(){ $("#myAvatar").outerHTML = avatarHtml(me).replace('clas
 /* ================= NAV ================= */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
 function go(tab){
+  const fsb = $("#forumSearchBtn"); if(fsb) fsb.classList.toggle("hidden", tab !== "forum");
   if(tab === "cariforum"){ curTab = ""; curPage = "cariforum"; document.querySelectorAll("nav button").forEach(b => b.classList.remove("active")); renderCariForum(); window.scrollTo(0,0); return; }
   curTab = tab; curPage = tab === "chat" ? "chat" : tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if(tab === "forum") renderForum(); else if(tab === "story") renderStoryPage(); else if(tab === "chat") renderChatList(); else if(tab === "kas") renderKas(); else if(tab === "profil"){ pfDraft = null; pfEditMode = false; renderProfil(); }
   window.scrollTo(0,0);
 }
-function openPage(page){ curPage = page; if(page === "member") renderMember(); else if(page === "galeri") renderGaleri(); else if(page === "arisan") renderArisan(); else if(page === "tabungan") renderTabungan(); else if(page === "kas") renderKas(); else if(page === "gantisandi") renderGantiSandi(); window.scrollTo(0,0); }
+function openPage(page){ curPage = page; const fsb = $("#forumSearchBtn"); if(fsb) fsb.classList.add("hidden"); if(page === "member") renderMember(); else if(page === "galeri") renderGaleri(); else if(page === "arisan") renderArisan(); else if(page === "tabungan") renderTabungan(); else if(page === "kas") renderKas(); else if(page === "gantisandi") renderGantiSandi(); window.scrollTo(0,0); }
 function backBar(title){ return `<div class="row" style="padding:12px 12px 0"><button class="btn small light" onclick="go('forum')">← Kembali</button><h2 style="margin:0 0 0 4px">${title}</h2></div>`; }
 async function unreadTotal(){ if(!me) return 0; const rows = await get("chat_messages", "&receiver_id=eq." + me.id + "&read_at=is.null&select=id"); return rows.length; }
 function startPolling(){ if(pollTimer) clearInterval(pollTimer); const tick = async () => { try{
@@ -571,15 +574,8 @@ async function renderForum(){
     <button class="story-make" onclick="storyUpload()"><span class="plus">＋</span>Buat Story Baru</button>
     <div class="stories" id="storyStrip" style="padding:10px 2px 0"></div>
   </div>
-  <div class="menu5">
-    <button class="tile sm" onclick="openPage('member')"><span class="ic"><svg class="lic"><use href="#i-users"/></svg></span>Member<span class="cnt" id="memberCount"></span></button>
-    <button class="tile sm" onclick="openPage('galeri')"><span class="ic"><svg class="lic"><use href="#i-image"/></svg></span>Galeri</button>
-    <button class="tile sm" onclick="openPage('arisan')"><span class="ic"><svg class="lic"><use href="#i-wheel"/></svg></span>Arisan</button>
-    <button class="tile sm" onclick="openPage('tabungan')"><span class="ic"><svg class="lic"><use href="#i-coins"/></svg></span>Tabungan</button>
-    <button class="tile sm" onclick="openPage('kas')"><span class="ic"><svg class="lic"><use href="#i-money"/></svg></span>Keuangan</button>
-  </div>
-  <div class="card" style="margin-top:10px">
-    <div class="searchrow"><div class="searchwrap"><svg class="lic"><use href="#i-search"/></svg><input id="postSearch" placeholder="Search" value="${esc(forumSearch)}"></div>
+  <div class="card hidden" id="forumSearchPanel" style="margin-top:10px">
+    <div class="searchrow"><div class="searchwrap"><svg class="lic"><use href="#i-search"/></svg><input id="postSearch" placeholder="Cari postingan..." value="${esc(forumSearch)}"></div>
     <select id="postSort" class="cat-sel"><option value="new" ${forumSort==="new"?"selected":""}>Terbaru</option><option value="hot" ${forumSort==="hot"?"selected":""}>Paling Ramai</option></select></div>
   </div>
   <div class="card">
@@ -592,8 +588,9 @@ async function renderForum(){
       <div class="row"><button class="btn" id="btnPost" style="flex:1">Kirim Postingan</button><button class="btn small light" onclick="toggleComposer(false)">Batal</button></div>
     </div>
   </div>
-  <div id="postList"></div>`;
-  $("#memberCount").textContent = members.length + " member";
+  <div id="postList"><div class="card" style="text-align:center;padding:22px"><span class="small">Memuat postingan…</span></div></div>`;
+  const fsb = $("#forumSearchBtn"); if(fsb) fsb.classList.remove("hidden");
+  if(window._forumSearchOpen){ const p = $("#forumSearchPanel"); if(p) p.classList.remove("hidden"); }
   loadKetuaInfo();
   $("#btnPost").onclick = async () => { const t = $("#postText").value.trim(); if(!t) return toast("Tulis dulu postingannya"); try{ await ins("posts", { author_id: me.id, category: $("#postCat").value, content: t, forum_id: activeForum ? activeForum.id : null }); const y = window.scrollY; renderForum(); window.scrollTo(0, y); }catch(e){ toast("Gagal: " + e.message); } };
   $("#postSearch").oninput = e => { forumSearch = e.target.value; loadPosts(); };
@@ -601,6 +598,7 @@ async function renderForum(){
   loadStories(); loadPosts();
 }
 function toggleComposer(open){ $("#composerMini").classList.toggle("hidden", open); $("#composerFull").classList.toggle("hidden", !open); if(open){ const t = $("#postText"); if(t) t.focus(); } }
+function toggleForumSearch(){ const p = $("#forumSearchPanel"); if(!p) return; const open = p.classList.contains("hidden"); window._forumSearchOpen = open; p.classList.toggle("hidden", !open); if(open){ const i = $("#postSearch"); if(i) i.focus(); } }
 async function loadStories(){
   const strip = $("#storyStrip"); if(!strip) return;
   const since = new Date(Date.now() - 24*3600*1000).toISOString();
@@ -649,7 +647,10 @@ async function deleteStory(id){ if(!confirm("Hapus story ini?")) return; try{ aw
 async function loadPosts(){
   const box = $("#postList"); if(!box) return;
   let posts = [], comments = [], likes = [], views = {};
-  try{ posts = await get("posts", "&order=created_at.desc" + fq()); comments = await get("comments"); likes = await get("post_likes"); views = await loadViewCounts("post_views"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
+  try{ posts = await get("posts", "&order=created_at.desc" + fq());
+  // Cadangan: bila filter forum mengembalikan kosong, coba sertakan postingan lama tanpa forum_id (milik forum awal).
+  if(!posts.length && activeForum){ try{ posts = await get("posts", "&order=created_at.desc&or=(forum_id.eq." + activeForum.id + ",forum_id.is.null)"); }catch(e){} }
+  comments = await get("comments"); likes = await get("post_likes"); views = await loadViewCounts("post_views"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
   const cc = {}, lc = {}, likedByMe = {};
   comments.forEach(c => cc[c.post_id] = (cc[c.post_id]||0) + 1);
   likes.forEach(l => { lc[l.post_id] = (lc[l.post_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.post_id] = true; });
@@ -841,7 +842,7 @@ function renderStoryPage(){
 }
 /* ================= MEMBER ================= */
 function initialsOf(name){ const w = (name || "?").trim().split(/\s+/); if(w.length > 1) return (w[0][0] + w[1][0]).toUpperCase(); return (w[0] || "?").slice(0, 2).toUpperCase(); }
-function mbAvatar(m){ const dot = isOnline(m) ? `<span class="mb-dot"></span>` : ""; if(m.photo_path) return `<div class="mb-avwrap"><div class="mb-av"><img src="${mediaUrl(m.photo_path)}" alt=""></div>${dot}</div>`; return `<div class="mb-avwrap"><div class="mb-av" style="background:${esc(m.avatar_color || "#999")}">${esc(initialsOf(m.name))}</div>${dot}</div>`; }
+function mbAvatar(m){ const dot = isOnline(m) ? `<span class="mb-dot"></span>` : ""; if(m.photo_path) return `<div class="mb-avwrap"><div class="mb-av" style="background:${esc(m.avatar_color || "#2FA97C")}">${esc(initialsOf(m.name))}<img src="${mediaUrl(m.photo_path)}" alt="" onerror="this.remove()"></div>${dot}</div>`; return `<div class="mb-avwrap"><div class="mb-av" style="background:${esc(m.avatar_color || "#999")}">${esc(initialsOf(m.name))}</div>${dot}</div>`; }
 function mbStatus(m){ if(isOnline(m)) return `<div class="mb-status on">Online</div>`; if(m.last_seen) return `<div class="mb-status">${ago(m.last_seen)}</div>`; return `<div class="mb-status">${esc(roleLabel(m))}</div>`; }
 async function renderMember(){
   const main = $("#mainArea"); await refreshMembers();
@@ -927,10 +928,18 @@ function renderProfil(){
       <div style="height:8px"></div><button class="btn" id="pfSave">Simpan Profil</button>
     </div>
   </div>
+  <div class="card pf-card"><h2 style="font-size:15px;margin-bottom:2px"><svg class="lic"><use href="#i-home"/></svg> Menu Forum</h2>
+    <div class="list-row" style="cursor:pointer" onclick="openPage('member')"><span style="width:34px;height:34px;flex:none;border-radius:10px;background:#EAF7F0;display:flex;align-items:center;justify-content:center"><svg class="lic" style="stroke:#0E7A5C"><use href="#i-users"/></svg></span><div class="grow"><b style="font-size:14.5px">Member</b><div class="small">${members.length} member</div></div><span style="color:var(--muted)">›</span></div>
+    <div class="list-row" style="cursor:pointer" onclick="openPage('galeri')"><span style="width:34px;height:34px;flex:none;border-radius:10px;background:#EAF7F0;display:flex;align-items:center;justify-content:center"><svg class="lic" style="stroke:#0E7A5C"><use href="#i-image"/></svg></span><div class="grow"><b style="font-size:14.5px">Galeri</b><div class="small">Foto &amp; video momen</div></div><span style="color:var(--muted)">›</span></div>
+    <div class="list-row" style="cursor:pointer" onclick="openPage('arisan')"><span style="width:34px;height:34px;flex:none;border-radius:10px;background:#EAF7F0;display:flex;align-items:center;justify-content:center"><svg class="lic" style="stroke:#0E7A5C"><use href="#i-wheel"/></svg></span><div class="grow"><b style="font-size:14.5px">Arisan</b><div class="small">Peserta &amp; roda arisan</div></div><span style="color:var(--muted)">›</span></div>
+    <div class="list-row" style="cursor:pointer" onclick="openPage('tabungan')"><span style="width:34px;height:34px;flex:none;border-radius:10px;background:#EAF7F0;display:flex;align-items:center;justify-content:center"><svg class="lic" style="stroke:#0E7A5C"><use href="#i-coins"/></svg></span><div class="grow"><b style="font-size:14.5px">Tabungan</b><div class="small">Target &amp; setoran</div></div><span style="color:var(--muted)">›</span></div>
+    <div class="list-row" style="cursor:pointer" onclick="openPage('kas')"><span style="width:34px;height:34px;flex:none;border-radius:10px;background:#EAF7F0;display:flex;align-items:center;justify-content:center"><svg class="lic" style="stroke:#0E7A5C"><use href="#i-money"/></svg></span><div class="grow"><b style="font-size:14.5px">Keuangan</b><div class="small">Kas &amp; tagihan</div></div><span style="color:var(--muted)">›</span></div>
+  </div>
   <div class="card pf-card"><h2 style="font-size:15px;margin-bottom:4px"><svg class="lic"><use href="#i-info"/></svg> Info Pembaruan Aplikasi</h2>
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>7 Des 2026</b> — Halaman Forum disamakan dengan acuan + perbaikan foto profil dan umpan (v2.11.0).</div>
       <div>• <b>7 Des 2026</b> — Penyelarasan tampilan final sesuai acuan (v2.10.0). Penomoran kembali ke seri 2 sesuai permintaan Bos.</div>
       <div>• <b>7 Des 2026</b> — Perbaikan: pembaruan aplikasi langsung tampil (v3.0.1).</div>
       <div>• <b>7 Des 2026</b> — Banyak forum: Cari/Buat/Gabung forum + pembuat forum adalah ketua (v3.0.0).</div>
