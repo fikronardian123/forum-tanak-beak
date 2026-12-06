@@ -28,7 +28,7 @@ header .title{font-size:18px;font-weight:700;flex:1}
 header .sub{font-size:12px;opacity:.85}
 .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;flex:none;overflow:hidden;background:#999}
 .avatar img{width:100%;height:100%;object-fit:cover}
-.avatar.lg{width:72px;height:72px;font-size:34px}
+.avatar.lg{width:56px;height:56px;font-size:26px}
 nav{position:sticky;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;box-shadow:0 -2px 12px rgba(0,0,0,.06)}
 nav button{flex:1;background:none;padding:9px 0 11px;font-size:12.5px;color:var(--muted);border-radius:0;position:relative}
 nav button.active{color:var(--green);font-weight:700}
@@ -93,6 +93,15 @@ main{flex:1;display:flex;flex-direction:column}
 select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .searchrow{display:flex;gap:8px}
 .searchrow input{flex:1}
+.live-dot{font-size:11px;color:#a7f3c7;font-weight:700;white-space:nowrap}
+.pf-card{padding:12px}
+.pf-photo-wrap{position:relative;width:56px;flex:none}
+.pf-cam{position:absolute;right:-4px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3);padding:0}
+.pf-delphoto{background:none;color:#c0392b;font-size:12px;padding:2px 0}
+.pf-row-scroll{display:flex;gap:7px;overflow-x:auto;padding:4px 0;flex-wrap:nowrap}
+.pf-row-scroll button{flex:none}
+.tick-read{color:#53bdeb;font-weight:700}
+.online-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#25D366;margin-right:4px}
 </style>
 </head>
 <body>
@@ -142,6 +151,7 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
       <div class="title" style="font-size:16.5px">Forum Tanak Beak</div>
       <div class="sub" id="myRole">Anggota</div>
     </div>
+    <span id="liveDot" class="live-dot hidden">● Live</span>
     <button id="btnLogout" style="background:rgba(255,255,255,.16);color:#fff;padding:7px 11px;font-size:12.5px">Keluar</button>
   </header>
   <main id="mainArea"></main>
@@ -159,6 +169,8 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
+const APP_VERSION = "2.1.0";
+const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
 const $ = s => document.querySelector(s);
@@ -167,6 +179,37 @@ async function sha(str){ const b = await crypto.subtle.digest("SHA-256", new Tex
 function normContact(c){ c = String(c||"").trim().toLowerCase(); if(!c.includes("@")){ c = c.replace(/[\s-]/g,""); if(c.startsWith("0")) c = "+62" + c.slice(1); else if(c.startsWith("62")) c = "+" + c; } return c; }
 const rp = n => "Rp" + Number(n||0).toLocaleString("id-ID");
 function ago(ts){ const d = (Date.now() - new Date(ts).getTime())/1000; if(d < 60) return "baru saja"; if(d < 3600) return Math.floor(d/60) + " mnt lalu"; if(d < 86400) return Math.floor(d/3600) + " jam lalu"; return Math.floor(d/86400) + " hari lalu"; }
+function isOnline(m){ if(!m || !m.last_seen) return false; return (Date.now() - new Date(m.last_seen).getTime()) < 60000; }
+function onlineLabel(m){ if(!m) return ""; if(isOnline(m)) return `<span class="small"><span class="online-dot"></span>online</span>`; if(m.last_seen) return `<span class="small">terakhir dilihat ${ago(m.last_seen)}</span>`; return ""; }
+function ticksForMe(m){ if(!m) return "✓"; if(m.delivered_at === undefined) return m.read_at ? "✓✓" : "✓"; if(m.read_at) return `<span class="tick-read">✓✓</span>`; if(m.delivered_at) return "✓✓"; return "✓"; }
+function urlBase64ToUint8Array(s){ const pad = "=".repeat((4 - s.length % 4) % 4); const b64 = (s + pad).replace(/-/g, "+").replace(/_/g, "/"); const raw = atob(b64); const out = new Uint8Array(raw.length); for(let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+async function subscribePush(){
+  try{
+    if(!("Notification" in window) || Notification.permission !== "granted") return;
+    if(!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    if(localStorage.getItem("ftb_push_done") === "1") return;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const key = k => { const v = sub.getKey(k); return v ? btoa(String.fromCharCode(...new Uint8Array(v))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : null; };
+    await ins("push_subscriptions", { member_id: me.id, endpoint: sub.endpoint, p256dh: key("p256dh"), auth: key("auth") });
+    localStorage.setItem("ftb_push_done", "1");
+  }catch(e){}
+}
+function notifStatusText(){
+  if(!("Notification" in window)) return "Notifikasi tidak didukung di perangkat ini";
+  if(Notification.permission === "denied") return "Izin notifikasi ditolak — aktifkan di pengaturan browser/HP";
+  if(Notification.permission === "granted") return localStorage.getItem("ftb_notif") === "1" ? "Notifikasi aktif — kamu akan diberi tahu saat ada pesan baru." : "Izin sudah diberikan — ketuk tombol di atas untuk mengaktifkan.";
+  return "Ketuk tombol di atas untuk mengizinkan notifikasi pesan baru di HP.";
+}
+async function markDelivered(){
+  if(!me) return;
+  try{
+    const rows = await get("chat_messages", "&receiver_id=eq." + me.id + "&delivered_at=is.null");
+    const now = new Date().toISOString();
+    for(const r of rows){ try{ await upd("chat_messages", "id=eq." + r.id, { delivered_at: now }); }catch(e){} }
+  }catch(e){}
+}
 function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
 async function api(path, opts = {}){ const r = await fetch(SB_URL + "/rest/v1/" + path, { headers: H, ...opts }); if(!r.ok){ let m = ""; try{ m = (await r.json()).message || ""; }catch(e){} throw new Error(m || ("HTTP " + r.status)); } const txt = await r.text(); return txt ? JSON.parse(txt) : null; }
 const get = (t, q="") => api(t + "?select=*" + q);
@@ -185,7 +228,7 @@ let members = [];          // approved members
 let memberById = {};
 let ketuaId = null;        // computed from votes
 let curTab = "forum";
-let curPage = "forum";     // forum | member | galeri | arisan | tabungan | chatroom
+let curPage = "forum";     // forum | member | galeri | arisan | tabungan | kas | chatroom
 let chatWith = null;
 let pollTimer = null;
 async function refreshMembers(){ members = await get("members", "&status=eq.approved&order=created_at.asc"); memberById = {}; members.forEach(m => memberById[m.id] = m); const votes = await get("votes"); const count = {}; votes.forEach(v => count[v.candidate_id] = (count[v.candidate_id]||0) + 1); let best = 0, bestId = null, tie = false; for(const id in count){ if(count[id] > best){ best = count[id]; bestId = id; tie = false; } else if(count[id] === best){ tie = true; } } ketuaId = (bestId && !tie) ? bestId : null; }
@@ -249,7 +292,7 @@ async function enterApp(){
   $("#authView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   await refreshMembers();
   if(!memberById[me.id]){ const fresh = await get("members", "&id=eq." + me.id); if(fresh[0]) me = fresh[0]; }
-  renderHeader(); go("forum"); startPolling();
+  renderHeader(); go("forum"); startPolling(); startHeartbeat(); const ld = $("#liveDot"); if(ld) ld.classList.remove("hidden");
 }
 function renderHeader(){ $("#myAvatar").outerHTML = avatarHtml(me).replace('class="avatar', 'id="myAvatar" class="avatar').replace("<div", '<div style="width:38px;height:38px;font-size:18px"'); $("#myRole").textContent = roleLabel(me) + " • " + me.name; }
 /* ================= NAV ================= */
@@ -257,13 +300,42 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.data
 function go(tab){
   curTab = tab; curPage = tab === "chat" ? "chat" : tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  if(tab === "forum") renderForum(); else if(tab === "chat") renderChatList(); else if(tab === "profil"){ pfDraft = null; renderProfil(); }
+  if(tab === "forum") renderForum(); else if(tab === "chat") renderChatList(); else if(tab === "profil"){ pfDraft = null; pfEditMode = false; renderProfil(); }
   window.scrollTo(0,0);
 }
-function openPage(page){ curPage = page; if(page === "member") renderMember(); else if(page === "galeri") renderGaleri(); else if(page === "arisan") renderArisan(); else if(page === "tabungan") renderTabungan(); window.scrollTo(0,0); }
+function openPage(page){ curPage = page; if(page === "member") renderMember(); else if(page === "galeri") renderGaleri(); else if(page === "arisan") renderArisan(); else if(page === "tabungan") renderTabungan(); else if(page === "kas") renderKas(); window.scrollTo(0,0); }
 function backBar(title){ return `<div class="row" style="padding:12px 12px 0"><button class="btn small light" onclick="go('forum')">← Kembali</button><h2 style="margin:0 0 0 4px">${title}</h2></div>`; }
 async function unreadTotal(){ if(!me) return 0; const rows = await get("chat_messages", "&receiver_id=eq." + me.id + "&read_at=is.null&select=id"); return rows.length; }
-function startPolling(){ if(pollTimer) clearInterval(pollTimer); const tick = async () => { try{ const n = await unreadTotal(); const b = $("#chatBadge"); b.textContent = n; b.classList.toggle("hidden", n === 0); if(curPage === "chatroom" && chatWith) loadRoom(false); if(curPage === "chat") renderChatList(true); }catch(e){} }; tick(); pollTimer = setInterval(tick, 6000); }
+function startPolling(){ if(pollTimer) clearInterval(pollTimer); const tick = async () => { try{
+  const n = await unreadTotal(); const b = $("#chatBadge"); b.textContent = n; b.classList.toggle("hidden", n === 0);
+  // Notifikasi HP: jumlah pesan belum dibaca bertambah saat aplikasi tidak fokus
+  const prev = (window._prevUnread === undefined) ? n : window._prevUnread;
+  if(n > prev && document.hidden && localStorage.getItem("ftb_notif") === "1" && "Notification" in window && Notification.permission === "granted"){
+    try{ const rows = await get("chat_messages", "&receiver_id=eq." + me.id + "&read_at=is.null&order=created_at.desc&limit=1"); const snd = rows[0] ? (memberById[rows[0].sender_id]?.name || "Member") : "Member"; const reg = await navigator.serviceWorker.ready; reg.showNotification("Forum Tanak Beak", { body: "Pesan baru dari " + snd + (rows[0] ? ": " + rows[0].content.slice(0, 80) : ""), tag: "ftb-chat" }); }catch(e){}
+  }
+  window._prevUnread = n;
+  markDelivered();
+  if(curPage === "chatroom" && chatWith) loadRoom(false);
+  else if(curPage === "chat") renderChatList(true);
+  else if(curPage === "forum"){ loadPosts(); loadStories(); }
+  else if(["galeri","arisan","tabungan","kas"].includes(curPage)){
+    const modalOpen = $("#modalRoot") && $("#modalRoot").innerHTML.trim() !== "";
+    const ae = document.activeElement;
+    const inputFocused = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT");
+    if(!modalOpen && !inputFocused){
+      if(curPage === "galeri") renderGaleri();
+      else if(curPage === "arisan") renderArisan();
+      else if(curPage === "tabungan") renderTabungan();
+      else if(curPage === "kas") renderKas();
+    }
+  }
+} catch(e){} }; tick(); pollTimer = setInterval(tick, 6000); }
+let heartbeatTimer = null;
+function startHeartbeat(){
+  if(heartbeatTimer) clearInterval(heartbeatTimer);
+  const beat = async () => { try{ await upd("members", "id=eq." + me.id, { last_seen: new Date().toISOString() }); }catch(e){} };
+  beat(); heartbeatTimer = setInterval(beat, 30000);
+}
 /* ================= FORUM ================= */
 const CATS = ["Pengumuman","Kegiatan & Lomba","Diskusi","Tanya Jawab","Aspirasi"];
 let forumSearch = "", forumSort = "new";
@@ -277,6 +349,7 @@ async function renderForum(){
       <button class="tile" onclick="openPage('galeri')"><span class="ic">🖼️</span>Galeri Momen</button>
       <button class="tile" onclick="openPage('arisan')"><span class="ic">🎡</span>Arisan</button>
       <button class="tile" onclick="openPage('tabungan')"><span class="ic">🐷</span>Tabungan</button>
+      <button class="tile" onclick="openPage('kas')"><span class="ic">💰</span>Kas &amp; Tagihan</button>
     </div>
   </div>
   <div class="card">
@@ -402,7 +475,7 @@ async function renderMember(){
   <input id="mbSearch" placeholder="🔍 Cari member...">
   <div id="mbList"></div>
   </div>`;
-  const drawMembers = (q="") => { $("#mbList").innerHTML = members.filter(m => m.name.toLowerCase().includes(q.toLowerCase())).map(m => `<div class="list-row">${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b> ${ketuaId===m.id?"👑":""}<div class="small">${esc(m.bio || roleLabel(m))}</div></div>${m.id !== me.id ? `<button class="btn small" onclick="openChat('${m.id}')">💬 Chat</button>` : ""}</div>`).join("") || `<p class="small">Tidak ada member cocok.</p>`; };
+  const drawMembers = (q="") => { $("#mbList").innerHTML = members.filter(m => m.name.toLowerCase().includes(q.toLowerCase())).map(m => `<div class="list-row">${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b> ${ketuaId===m.id?"👑":""}<div class="small">${onlineLabel(m)} ${esc(m.bio || roleLabel(m))}</div></div>${m.id !== me.id ? `<button class="btn small" onclick="openChat('${m.id}')">💬 Chat</button>` : ""}</div>`).join("") || `<p class="small">Tidak ada member cocok.</p>`; };
   drawMembers();
   $("#mbSearch").oninput = e => drawMembers(e.target.value);
 }
@@ -413,32 +486,69 @@ async function rejectMember(id){ if(!confirm("Tolak pendaftar ini?")) return; tr
 const COLORS = ["#25D366","#128C7E","#34B7F1","#FF9800","#E91E63","#9C27B0","#3F51B5","#795548"];
 const EMOJIS = ["😊","😎","🤠","🦁","🐯","🌟","🔥","⚽","🎸","🚀","🌻","🦋"];
 let pfDraft = null; // draf nama/bio/warna/emoji yang belum disimpan, dipertahankan saat ganti warna/emoji
+let pfEditMode = false; // false = mode lihat, true = panel edit terbuka
 function renderProfil(){
   const dName = pfDraft?.name ?? me.name, dBio = pfDraft?.bio ?? (me.bio || ""), dColor = pfDraft?.color ?? me.avatar_color, dEmoji = pfDraft?.emoji ?? me.avatar_emoji;
-  $("#mainArea").innerHTML = `<div class="card" style="text-align:center">
-    <div style="display:flex;justify-content:center">${avatarHtml(me, "lg")}</div>
-    <h2 style="margin-top:8px">${esc(me.name)}</h2><p class="small">${roleLabel(me)}</p>
+  const notifState = !("Notification" in window) ? "Tidak didukung" : Notification.permission === "denied" ? "Izin ditolak" : (Notification.permission === "granted" && localStorage.getItem("ftb_notif") === "1") ? "Aktif ✅" : "Mati";
+  $("#mainArea").innerHTML = `<div class="card pf-card">
+    <div style="display:flex;gap:12px;align-items:center;text-align:left">
+      <div class="pf-photo-wrap">${avatarHtml(me, "lg")}
+        <label class="pf-cam" title="Ganti foto">📷<input type="file" id="pfPhoto" accept="image/jpeg,image/png,image/webp" class="hidden"></label>
+      </div>
+      <div class="grow" style="min-width:0">
+        <b style="font-size:16px">${esc(me.name)}</b>
+        <div class="small">${roleLabel(me)}</div>
+        ${me.bio ? `<div style="font-size:13.5px;margin-top:2px">${esc(me.bio)}</div>` : ""}
+        ${me.photo_path ? `<button class="pf-delphoto" id="pfDelPhoto">Hapus foto</button>` : ""}
+      </div>
+    </div>
     <div style="height:10px"></div>
-    <label class="btn light" style="display:block;padding:12px">📷 Pasang / Ganti Foto Profil<input type="file" id="pfPhoto" accept="image/jpeg,image/png,image/webp" class="hidden"></label>
-    ${me.photo_path ? `<div style="height:8px"></div><button class="btn danger" id="pfDelPhoto">Hapus Foto Profil</button>` : ""}
+    <div class="row" style="justify-content:space-between"><span class="small">🔔 Notifikasi</span><button class="btn small light" id="pfNotifBtn">${esc(notifState)}</button></div>
+    <div class="small" id="pfNotifNote">${esc(notifStatusText())}</div>
+    <div style="height:8px"></div>
+    <button class="btn light" id="pfEditToggle">${pfEditMode ? "✕ Tutup Edit" : "✏️ Edit Profil"}</button>
+    <div id="pfEditPanel" class="${pfEditMode ? "" : "hidden"}" style="margin-top:10px;text-align:left">
+      <label class="small">Nama tampil</label><input id="pfName" value="${esc(dName)}"><div style="height:8px"></div>
+      <label class="small">Bio</label><input id="pfBio" value="${esc(dBio)}" placeholder="Contoh: Siswa SMK, suka futsal"><div style="height:10px"></div>
+      <label class="small">Warna avatar</label><div class="pf-row-scroll" id="pfColors">${COLORS.map(c => `<button data-c="${c}" style="background:${c};width:30px;height:30px;border-radius:50%;border:${dColor===c ? "3px solid #111" : "3px solid #fff"};padding:0"></button>`).join("")}</div>
+      <label class="small">Emoji avatar</label><div class="pf-row-scroll" id="pfEmojis">${EMOJIS.map(e => `<button data-e="${e}" style="font-size:19px;background:${dEmoji===e ? "#cdeffd" : "#f1f1f1"}">${e}</button>`).join("")}</div>
+      <div style="height:8px"></div><button class="btn" id="pfSave">Simpan Profil</button>
+    </div>
   </div>
-  <div class="card"><h2>✏️ Edit Profil</h2>
-    <label class="small">Nama tampil</label><input id="pfName" value="${esc(dName)}"><div style="height:8px"></div>
-    <label class="small">Bio</label><input id="pfBio" value="${esc(dBio)}" placeholder="Contoh: Siswa SMK, suka futsal"><div style="height:10px"></div>
-    <label class="small">Warna avatar</label><div class="chips" id="pfColors">${COLORS.map(c => `<button data-c="${c}" style="background:${c};width:38px;height:38px;border-radius:50%;border:${dColor===c ? "3px solid #111" : "3px solid #fff"}"></button>`).join("")}</div>
-    <label class="small">Emoji avatar</label><div class="chips" id="pfEmojis">${EMOJIS.map(e => `<button data-e="${e}" style="font-size:20px;background:${dEmoji===e ? "#cdeffd" : "#f1f1f1"}">${e}</button>`).join("")}</div>
-    <div style="height:8px"></div><button class="btn" id="pfSave">Simpan Profil</button>
-  </div>`;
+  <div class="card pf-card"><h2 style="font-size:15px;margin-bottom:4px">ℹ️ Info Pembaruan Aplikasi</h2>
+    <p class="small">Versi ${esc(APP_VERSION)}</p>
+    <div style="height:6px"></div>
+    <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>6 Des 2026</b> — Desain profil minimalis, tombol Keluar di profil, mode lihat/edit profil.</div>
+      <div>• <b>6 Des 2026</b> — Forum realtime, status online, notifikasi HP, centang baca mirip WhatsApp.</div>
+      <div>• <b>6 Des 2026</b> — Menu baru Kas &amp; Tagihan.</div>
+      <div>• <b>6 Des 2026</b> — Perbaikan roda arisan (putaran tidak lagi mundur) dan perbaikan chat/profil.</div>
+    </div>
+  </div>
+  <div style="text-align:center;padding:4px 0 16px"><button id="pfLogout" style="background:none;color:#c0392b;font-size:13.5px;padding:6px 12px">Keluar dari Forum</button></div>`;
   let color = dColor, emoji = dEmoji;
-  const captureDraft = () => { pfDraft = { name: $("#pfName").value, bio: $("#pfBio").value, color, emoji }; };
-  $("#pfColors").onclick = e => { const c = e.target.dataset.c; if(c){ color = c; captureDraft(); renderProfil(); } };
-  $("#pfEmojis").onclick = e => { const em = e.target.dataset.e; if(em){ emoji = em; captureDraft(); renderProfil(); } };
+  const captureDraft = () => { const n = $("#pfName"), b = $("#pfBio"); pfDraft = { name: n ? n.value : dName, bio: b ? b.value : dBio, color, emoji }; };
+  $("#pfEditToggle").onclick = () => { if(pfEditMode) captureDraft(); pfEditMode = !pfEditMode; renderProfil(); };
+  const colorsEl = $("#pfColors"); if(colorsEl) colorsEl.onclick = e => { const c = e.target.dataset.c; if(c){ color = c; captureDraft(); renderProfil(); } };
+  const emojisEl = $("#pfEmojis"); if(emojisEl) emojisEl.onclick = e => { const em = e.target.dataset.e; if(em){ emoji = em; captureDraft(); renderProfil(); } };
   $("#pfPhoto").onchange = async e => { const f = e.target.files[0]; if(!f) return; if(f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ const path = await uploadMedia(f, "avatars"); await upd("members", "id=eq." + me.id, { photo_path: path }); me.photo_path = path; captureDraft(); renderHeader(); renderProfil(); toast("Foto profil terpasang 📷"); }catch(err){ toast("Gagal: " + err.message); } };
   const delBtn = $("#pfDelPhoto"); if(delBtn) delBtn.onclick = async () => { try{ await upd("members", "id=eq." + me.id, { photo_path: null }); me.photo_path = null; captureDraft(); renderHeader(); renderProfil(); }catch(err){ toast("Gagal: " + err.message); } };
-  $("#pfSave").onclick = async () => { const name = $("#pfName").value.trim(); if(name.length < 2) return toast("Nama terlalu pendek"); try{ await upd("members", "id=eq." + me.id, { name, bio: $("#pfBio").value.trim(), avatar_color: color, avatar_emoji: emoji }); me.name = name; me.bio = $("#pfBio").value.trim(); pfDraft = null; await refreshMembers(); renderHeader(); toast("Profil tersimpan ✅"); }catch(err){ toast("Gagal: " + err.message); } };
+  const saveBtn = $("#pfSave"); if(saveBtn) saveBtn.onclick = async () => { const name = $("#pfName").value.trim(); if(name.length < 2) return toast("Nama terlalu pendek"); try{ await upd("members", "id=eq." + me.id, { name, bio: $("#pfBio").value.trim(), avatar_color: color, avatar_emoji: emoji }); me.name = name; me.bio = $("#pfBio").value.trim(); pfDraft = null; pfEditMode = false; await refreshMembers(); renderHeader(); renderProfil(); toast("Profil tersimpan ✅"); }catch(err){ toast("Gagal: " + err.message); } };
+  $("#pfNotifBtn").onclick = async () => {
+    if(!("Notification" in window)){ toast("Notifikasi tidak didukung di perangkat ini"); return; }
+    if(Notification.permission === "denied"){ toast("Izin notifikasi ditolak — ubah di pengaturan browser/HP"); return; }
+    const p = await Notification.requestPermission();
+    if(p === "granted"){ localStorage.setItem("ftb_notif", "1"); subscribePush(); renderProfil(); toast("Notifikasi diaktifkan 🔔"); }
+    else { localStorage.setItem("ftb_notif", "0"); renderProfil(); toast("Notifikasi belum diaktifkan"); }
+  };
+  $("#pfLogout").onclick = () => {
+    openModal(`<h2>Keluar dari Forum?</h2><p class="small">Kamu perlu masuk lagi dengan email/HP dan kata sandi.</p><div style="height:12px"></div><div class="row"><button class="btn danger" id="pfLogoutYes" style="flex:1">Ya, Keluar</button><button class="btn light" onclick="closeModal()" style="flex:1">Batal</button></div>`, true);
+    $("#pfLogoutYes").onclick = () => { localStorage.removeItem("ftb_member"); location.reload(); };
+  };
 }
 /* ================= CHAT ================= */
 async function renderChatList(soft = false){
+  markDelivered();
   if(!soft){ $("#mainArea").innerHTML = `<div class="card"><h2>💬 Chat Pribadi</h2><p class="small">Pilih member untuk mulai atau lanjutkan obrolan.</p></div><div id="chatList"></div>`; }
   let msgs = [];
   try{ msgs = await get("chat_messages", "&or=(sender_id.eq." + me.id + ",receiver_id.eq." + me.id + ")&order=created_at.desc"); }catch(e){}
@@ -447,13 +557,13 @@ async function renderChatList(soft = false){
   const others = members.filter(m => m.id !== me.id);
   others.sort((a,b) => ((last[b.id]?.created_at || "") > (last[a.id]?.created_at || "") ? 1 : -1));
   const box = $("#chatList"); if(!box) return;
-  box.innerHTML = `<div style="background:#fff;margin:10px 12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08)">` + others.map(m => { const l = last[m.id]; return `<div class="chatlist-row" onclick="openChat('${m.id}')">${avatarHtml(m)}<div class="grow"><div class="row"><b style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)}</b><span class="small">${l ? ago(l.created_at) : ""}</span></div><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l ? esc((l.sender_id === me.id ? "Kamu: " : "") + l.content) : "Ketuk untuk mulai chat"}</div></div>${unread[m.id] ? `<span class="badge" style="position:static">${unread[m.id]}</span>` : ""}</div>`; }).join("") + `</div>`;
+  box.innerHTML = `<div style="background:#fff;margin:10px 12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08)">` + others.map(m => { const l = last[m.id]; const tick = l && l.sender_id === me.id ? ticksForMe(l) + " " : ""; return `<div class="chatlist-row" onclick="openChat('${m.id}')">${avatarHtml(m)}<div class="grow"><div class="row"><b style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)}</b>${onlineLabel(m)}<span class="small">${l ? ago(l.created_at) : ""}</span></div><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l ? tick + esc((l.sender_id === me.id ? "Kamu: " : "") + l.content) : "Ketuk untuk mulai chat"}</div></div>${unread[m.id] ? `<span class="badge" style="position:static">${unread[m.id]}</span>` : ""}</div>`; }).join("") + `</div>`;
 }
 function openChat(uid){ chatWith = uid; curPage = "chatroom"; document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === "chat")); renderRoom(); }
 async function renderRoom(){
   const m = memberById[chatWith] || { name: "Member" };
   $("#mainArea").innerHTML = `<div class="chatwrap">
-    <div class="row" style="background:#fff;padding:9px 12px;border-bottom:1px solid var(--line)"><button class="btn small light" onclick="go('chat')">←</button>${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b><div class="small">${roleLabel(m)}</div></div></div>
+    <div class="row" style="background:#fff;padding:9px 12px;border-bottom:1px solid var(--line)"><button class="btn small light" onclick="go('chat')">←</button>${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b><div class="small">${roleLabel(m)} • ${onlineLabel(m)}</div></div></div>
     <div class="msgs" id="roomMsgs"></div>
     <div class="chatbar"><input id="roomInput" placeholder="Ketik pesan..."><button id="roomSend">➤</button></div>
   </div>`;
@@ -470,7 +580,7 @@ async function loadRoom(scroll){
     window._roomSig = sig;
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     const prevTop = box.scrollTop;
-    box.innerHTML = msgs.map(m => { const mine = m.sender_id === me.id; const t = new Date(m.created_at).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" }); return `<div class="msg ${mine ? "me" : "them"}">${esc(m.content)}<span class="t">${t}${mine ? (m.read_at ? " ✓✓" : " ✓") : ""}</span></div>`; }).join("") || `<p class="small" style="text-align:center">Belum ada pesan. Sapa duluan yuk 👋</p>`;
+    box.innerHTML = msgs.map(m => { const mine = m.sender_id === me.id; const t = new Date(m.created_at).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" }); return `<div class="msg ${mine ? "me" : "them"}">${esc(m.content)}<span class="t">${t}${mine ? " " + ticksForMe(m) : ""}</span></div>`; }).join("") || `<p class="small" style="text-align:center">Belum ada pesan. Sapa duluan yuk 👋</p>`;
     box.scrollTop = (scroll || nearBottom) ? box.scrollHeight : prevTop;
   }
   const unreads = msgs.filter(m => m.receiver_id === me.id && !m.read_at);
@@ -585,7 +695,78 @@ async function quickDeposit(gid, amt){ try{ await ins("tabungan_deposits", { goa
 async function customDeposit(gid){ const v = parseInt($("#dep-" + gid).value, 10); if(!v || v <= 0) return toast("Isi jumlah setoran dulu"); quickDeposit(gid, v); }
 function toggleHistory(gid){ $("#hist-" + gid).classList.toggle("hidden"); }
 async function deleteGoal(gid){ if(!confirm("Hapus target tabungan ini beserta setorannya?")) return; try{ await del("tabungan_goals", "id=eq." + gid); renderTabungan(); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= KAS & TAGIHAN ================= */
+async function renderKas(){
+  $("#mainArea").innerHTML = backBar("Kas & Tagihan") + `<div id="kasBody"><div class="card"><p class="small">Memuat data kas...</p></div></div>`;
+  let bills = [], pays = [], settings = null;
+  try{ bills = await get("kas_bills", "&order=created_at.asc"); }
+  catch(e){ $("#kasBody").innerHTML = `<div class="card"><p><b>Fitur kas belum aktif — tabel belum dibuat.</b></p><p class="small">Minta Ketua Forum mengaktifkan tabel kas di server dulu, lalu buka lagi halaman ini.</p></div>`; return; }
+  try{ pays = await get("kas_payments"); }catch(e){ pays = []; }
+  try{ const s = await get("kas_settings", "&id=eq.1"); settings = s[0] || null; }catch(e){ settings = null; }
+  const billById = {}; bills.forEach(b => billById[b.id] = b);
+  const saldo = pays.filter(p => p.status === "lunas").reduce((a,p) => a + Number(billById[p.bill_id]?.amount || 0), 0);
+  const payByBill = {}; pays.forEach(p => { (payByBill[p.bill_id] = payByBill[p.bill_id] || {})[p.member_id] = p; });
+  const ketua = isKetua();
+  const payInfo = (settings && (settings.dana_number || settings.qris_path))
+    ? `<div class="row"><div class="grow"><b>Bayar via DANA</b><div class="small">${esc(settings.dana_name || "Forum Tanak Beak")}</div><div style="font-size:16px;font-weight:700">${esc(settings.dana_number || "-")}</div></div>${settings.dana_number ? `<button class="btn small" id="kasCopyBtn">Salin Nomor</button>` : ""}</div>${settings.qris_path ? `<div style="height:8px"></div><div class="small">Scan QRIS:</div><img src="${mediaUrl(settings.qris_path)}" style="max-width:220px;border-radius:10px" alt="QRIS">` : ""}`
+    : `<p class="small">Info pembayaran belum diatur Ketua Forum.</p>`;
+  $("#kasBody").innerHTML = `
+  <div class="card" style="background:linear-gradient(135deg,#128C7E,#25D366);color:#fff;margin:0 0 10px">
+    <div class="small" style="color:#eafff3">💰 Saldo Kas</div>
+    <div style="font-size:27px;font-weight:800">${rp(saldo)}</div>
+    <div class="small" style="color:#eafff3">Total uang terkumpul dari pembayaran yang sudah dikonfirmasi lunas.</div>
+  </div>
+  <div class="card" style="margin:0 0 10px"><h2 style="font-size:15px">💳 Info Pembayaran</h2>${payInfo}</div>
+  ${ketua ? `<div class="card" style="margin:0 0 10px"><h2 style="font-size:15px">＋ Buat Tagihan Baru</h2><input id="kbTitle" placeholder="Nama tagihan, contoh: Iuran Kas Juli"><div style="height:8px"></div><input id="kbAmount" type="number" inputmode="numeric" placeholder="Nominal per anggota (Rp)"><div style="height:10px"></div><button class="btn" id="kbCreate">Simpan Tagihan</button></div>` : ""}
+  ${ketua ? `<div class="card" style="margin:0 0 10px"><h2 style="font-size:15px">⚙️ Pengaturan Pembayaran</h2><label class="small">Nomor DANA</label><input id="ksDana" value="${esc(settings?.dana_number || "")}" placeholder="Contoh: 081234567890"><div style="height:8px"></div><label class="small">Nama pemilik DANA</label><input id="ksName" value="${esc(settings?.dana_name || "")}" placeholder="Nama pemilik"><div style="height:8px"></div><label class="small">Foto QRIS</label><input type="file" id="ksQris" accept="image/jpeg,image/png,image/webp"><div style="height:10px"></div><button class="btn" id="ksSave">Simpan Pengaturan</button></div>` : ""}
+  <div id="kasBills">${bills.map(b => {
+    const pb = payByBill[b.id] || {};
+    const lunasCount = members.filter(m => pb[m.id]?.status === "lunas").length;
+    const myPay = pb[me.id];
+    const waiting = pays.filter(p => p.bill_id === b.id && p.status === "menunggu");
+    return `<div class="card" style="margin:0 0 10px"><div class="row"><b style="flex:1">🧾 ${esc(b.title)}</b><span class="cat">${rp(b.amount)} / anggota</span></div>
+    <div class="small">${new Date(b.created_at).toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" })} • ${lunasCount} dari ${members.length} lunas</div>
+    <div style="height:6px"></div>
+    ${members.map(m => { const p = pb[m.id]; const st = !p ? "BELUM" : p.status === "lunas" ? "LUNAS" : "MENUNGGU"; const col = st === "LUNAS" ? "#128C7E" : st === "MENUNGGU" ? "#e67e22" : "#667781"; return `<div class="list-row">${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b>${m.id === me.id ? " (kamu)" : ""}</div><b style="color:${col};font-size:13px">${st}</b></div>`; }).join("")}
+    <div style="height:8px"></div>
+    ${!myPay ? `<button class="btn kas-pay-btn" data-bill="${b.id}">Saya Sudah Bayar</button>` : myPay.status === "menunggu" ? `<p class="small">⏳ Pembayaranmu menunggu konfirmasi Ketua.</p>` : `<p class="small">✅ Pembayaranmu sudah lunas.</p>`}
+    ${ketua && waiting.length ? `<div style="height:10px"></div><b style="font-size:13.5px">Menunggu konfirmasi:</b>` + waiting.map(p => { const m = memberById[p.member_id] || { name: "Member" }; return `<div class="list-row">${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b><div class="small">${ago(p.paid_at)}</div></div><button class="btn small kas-confirm-btn" data-pay="${p.id}">Konfirmasi Lunas</button></div>`; }).join("") : ""}
+    </div>`;
+  }).join("") || `<div class="card" style="margin:0"><p style="text-align:center">Belum ada tagihan.${ketua ? " Buat tagihan pertama di atas yuk 💰" : ""}</p></div>`}
+  </div>`;
+  const copyBtn = $("#kasCopyBtn");
+  if(copyBtn) copyBtn.onclick = async () => { try{ await navigator.clipboard.writeText(settings.dana_number); toast("Nomor DANA disalin 📋"); }catch(e){ toast("Nomor DANA: " + settings.dana_number); } };
+  document.querySelectorAll(".kas-pay-btn").forEach(btn => btn.onclick = async () => {
+    try{ await ins("kas_payments", { bill_id: btn.dataset.bill, member_id: me.id, status: "menunggu" }); renderKas(); toast("Terima kasih! Menunggu konfirmasi Ketua 🙏"); }
+    catch(e){ toast("Gagal: " + e.message); }
+  });
+  document.querySelectorAll(".kas-confirm-btn").forEach(btn => btn.onclick = async () => {
+    try{ await upd("kas_payments", "id=eq." + btn.dataset.pay, { status: "lunas", confirmed_at: new Date().toISOString() }); renderKas(); toast("Pembayaran dikonfirmasi lunas ✅"); }
+    catch(e){ toast("Gagal: " + e.message); }
+  });
+  const kbCreate = $("#kbCreate");
+  if(kbCreate) kbCreate.onclick = async () => {
+    const title = $("#kbTitle").value.trim(), amount = parseInt($("#kbAmount").value, 10);
+    if(!title) return toast("Isi nama tagihan dulu");
+    if(!amount || amount <= 0) return toast("Isi nominal yang benar");
+    try{ await ins("kas_bills", { title, amount, created_by: me.id }); renderKas(); toast("Tagihan dibuat ✅"); }
+    catch(e){ toast("Gagal: " + e.message); }
+  };
+  const ksSave = $("#ksSave");
+  if(ksSave) ksSave.onclick = async () => {
+    try{
+      let qris_path = settings?.qris_path || null;
+      const f = $("#ksQris").files[0];
+      if(f){ if(f.size > 4*1024*1024) return toast("Foto QRIS maks 4 MB"); qris_path = await uploadMedia(f, "qris"); }
+      const body = { dana_number: $("#ksDana").value.trim() || null, dana_name: $("#ksName").value.trim() || null, qris_path, updated_at: new Date().toISOString() };
+      if(settings) await upd("kas_settings", "id=eq.1", body);
+      else await ins("kas_settings", { id: 1, ...body });
+      renderKas(); toast("Pengaturan pembayaran tersimpan ✅");
+    }catch(e){ toast("Gagal: " + e.message); }
+  };
+}
 /* ================= BOOT ================= */
+
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 (async () => { const saved = localStorage.getItem("ftb_member"); if(saved){ try{ const rows = await get("members", "&id=eq." + saved); if(rows[0] && rows[0].status === "approved"){ me = rows[0]; enterApp(); } else localStorage.removeItem("ftb_member"); }catch(e){} } })();
 </script>
