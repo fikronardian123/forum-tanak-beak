@@ -87,8 +87,6 @@ canvas#wheel{max-width:280px;width:100%}
 .viewer .vbar{height:4px;background:#444;margin:8px;border-radius:2px;overflow:hidden}
 .viewer .vbar i{display:block;height:100%;background:#fff}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#222;color:#fff;padding:10px 16px;border-radius:22px;font-size:13.5px;z-index:99;box-shadow:0 3px 10px rgba(0,0,0,.3)}
-.otpbox{background:#fff8e1;border:1.5px dashed #f0ad4e;border-radius:12px;padding:14px;text-align:center;margin:10px 0}
-.otpbox .code{font-size:30px;font-weight:800;letter-spacing:6px;color:#b26a00}
 main{flex:1;display:flex;flex-direction:column}
 .kv{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
 select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
@@ -131,14 +129,13 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
       <input id="rgPass" type="password" placeholder="Buat kata sandi (min. 6 huruf)" autocomplete="new-password"><div style="height:12px"></div>
       <button class="btn" id="btnReg">Daftar &amp; Minta Kode OTP</button>
       <div id="otpArea" class="hidden">
-        <div class="otpbox" id="otpBoxWrap">
-          <div class="small">Kode OTP kamu (berlaku 10 menit):</div>
-          <div class="code" id="otpShown">------</div>
-          <div class="small" id="otpNote">Catatan jujur: kode ini ditampilkan di layar karena forum belum punya layanan pengirim SMS/email. Masukkan kode yang sama di bawah ini untuk menyelesaikan pendaftaran.</div>
-        </div>
         <div id="otpSentNote" class="hidden" style="background:#e8f5e9;border:1.5px solid #66bb6a;border-radius:12px;padding:14px;text-align:center;margin:10px 0;font-size:13.5px">✉️ Kode OTP dikirim ke emailmu — cek kotak masuk (dan folder spam). Kode berlaku 10 menit, lalu masukkan di bawah ini.</div>
-        <input id="rgOtp" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 angka kode OTP"><div style="height:10px"></div>
-        <button class="btn" id="btnOtp">Selesaikan Pendaftaran</button>
+        <div id="otpFailNote" class="hidden" style="background:#fdecea;border:1.5px solid #e57373;border-radius:12px;padding:14px;text-align:center;margin:10px 0;font-size:13.5px">⚠️ Kode gagal terkirim ke email — periksa alamat emailmu lalu coba lagi.<div style="height:10px"></div><button class="btn small" id="btnResendOtp" type="button">Kirim Ulang Kode</button></div>
+        <div id="otpPhoneNote" class="hidden" style="background:#fff8e1;border:1.5px solid #f0ad4e;border-radius:12px;padding:14px;text-align:center;margin:10px 0;font-size:13.5px">📵 Pendaftaran via nomor HP sementara belum tersedia — daftar pakai email ya. Kode OTP hanya dikirim lewat email.</div>
+        <div id="otpInputWrap" class="hidden">
+          <input id="rgOtp" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 angka kode OTP"><div style="height:10px"></div>
+          <button class="btn" id="btnOtp">Selesaikan Pendaftaran</button>
+        </div>
       </div>
     </div>
     <p class="small" style="margin-top:12px;text-align:center">Pendaftar baru perlu persetujuan Ketua Forum sebelum bisa masuk (kecuali masa pemilihan ketua pertama).</p>
@@ -171,7 +168,7 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.3.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -266,6 +263,24 @@ async function requestEmailOtp(contact){
   if(!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
+function showOtpState(state){
+  // state: "sent" | "fail" | "phone" — kode TIDAK PERNAH ditampilkan di layar (Tugas #19).
+  $("#otpSentNote").classList.toggle("hidden", state !== "sent");
+  $("#otpFailNote").classList.toggle("hidden", state !== "fail");
+  $("#otpPhoneNote").classList.toggle("hidden", state !== "phone");
+  $("#otpInputWrap").classList.toggle("hidden", state !== "sent");
+  $("#otpArea").classList.remove("hidden");
+}
+async function sendRegOtp(){
+  // Dipakai saat daftar pertama dan saat kirim ulang. Kode HANYA lewat email.
+  if(!pendingReg) return;
+  try{
+    const res = await requestEmailOtp(pendingReg.contact);
+    if(res && res.sent){ showOtpState("sent"); toast("Kode OTP dikirim ke emailmu ✉️"); }
+    else { showOtpState("fail"); toast("Kode gagal terkirim ke email"); }
+  }catch(e){ showOtpState("fail"); toast("Kode gagal terkirim ke email"); }
+}
+$("#btnResendOtp").onclick = () => { sendRegOtp(); };
 $("#btnReg").onclick = async () => {
   const name = $("#rgName").value.trim(), contact = normContact($("#rgContact").value), pass = $("#rgPass").value;
   if(name.length < 2) return toast("Isi nama dulu ya");
@@ -275,34 +290,11 @@ $("#btnReg").onclick = async () => {
     const dup = await get("members", "&contact=eq." + encodeURIComponent(contact));
     if(dup.length) return toast("Email/HP ini sudah terdaftar. Coba Masuk saja.");
     const passHash = await sha(pass + contact);
-    if(contact.includes("@")){
-      try{
-        const res = await requestEmailOtp(contact);
-        pendingReg = { name, contact, passHash };
-        $("#otpArea").classList.remove("hidden");
-        if(res && res.sent){
-          $("#otpBoxWrap").classList.add("hidden"); $("#otpSentNote").classList.remove("hidden");
-          toast("Kode OTP dikirim ke emailmu ✉️");
-          return;
-        }
-        if(res && res.code){
-          $("#otpBoxWrap").classList.remove("hidden"); $("#otpSentNote").classList.add("hidden");
-          $("#otpShown").textContent = res.code;
-          $("#otpNote").textContent = "Pengiriman email gagal, jadi kode ditampilkan di sini (jujur: layanan email belum aktif). Masukkan kode di bawah ini.";
-          toast("Email gagal terkirim — kode ditampilkan di layar");
-          return;
-        }
-        throw new Error("no-code");
-      }catch(e){ /* Edge Function belum siap — jatuh ke cara lama di bawah */ }
-    }
-    const code = String(Math.floor(100000 + Math.random()*900000));
-    await ins("otp_codes", { contact, code_hash: await sha(code + contact), expires_at: new Date(Date.now() + 10*60000).toISOString() });
     pendingReg = { name, contact, passHash };
-    $("#otpBoxWrap").classList.remove("hidden"); $("#otpSentNote").classList.add("hidden");
-    $("#otpShown").textContent = code;
-    $("#otpNote").textContent = contact.includes("@") ? "Layanan email belum aktif, jadi kode ditampilkan di sini. Masukkan kode di bawah ini." : "Catatan jujur: kode ini ditampilkan di layar karena forum belum punya layanan pengirim SMS/email. Masukkan kode yang sama di bawah ini untuk menyelesaikan pendaftaran.";
-    $("#otpArea").classList.remove("hidden");
-    toast("Kode OTP dibuat — lihat kotak kuning");
+    if(contact.includes("@")){ await sendRegOtp(); return; }
+    // Nomor HP: belum ada jalur pengiriman resmi — jangan buat/tampilkan kode apa pun (Tugas #19).
+    showOtpState("phone");
+    toast("Pendaftaran via nomor HP sementara belum tersedia");
   }catch(e){ toast("Gagal: " + e.message); }
 };
 $("#btnOtp").onclick = async () => {
