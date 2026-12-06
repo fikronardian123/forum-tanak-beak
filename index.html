@@ -35,7 +35,6 @@ header .sub{font-size:12px;opacity:.85}
 nav{position:sticky;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;box-shadow:0 -1px 8px rgba(14,122,92,.06)}
 nav button{flex:1;background:none;padding:9px 0 11px;font-size:11.5px;color:var(--muted);border-radius:0;position:relative}
 nav button.active{color:var(--green);font-weight:700}
-nav button.active::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--green2)}
 nav button .ic{display:block;line-height:0;margin-bottom:2px}nav button .ic svg.lic{width:23px;height:23px}
 .badge{position:absolute;top:4px;right:calc(50% - 22px);background:#e53935;color:#fff;font-size:10.5px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px;font-weight:700}
 .row{display:flex;align-items:center;gap:10px}
@@ -93,7 +92,8 @@ nav button .ic{display:block;line-height:0;margin-bottom:2px}nav button .ic svg.
 .chatwrap{flex:1;display:flex;flex-direction:column;background:var(--bg)}
 .msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
 .msg{max-width:78%;padding:8px 10px;border-radius:10px;font-size:14.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08)}
-.msg.me{align-self:flex-end;background:var(--bubble);border-top-right-radius:2px}
+.msg.me{align-self:flex-end;background:var(--green);color:#fff;border-top-right-radius:2px}
+.msg.me .t{color:rgba(255,255,255,.75)}
 .msg.them{align-self:flex-start;background:#fff;border-top-left-radius:2px}
 .msg .t{display:block;font-size:10.5px;color:var(--muted);text-align:right;margin-top:3px}
 .chatbar{display:flex;gap:8px;padding:9px;background:#EAF6EF}
@@ -137,9 +137,9 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .mb-head{display:flex;align-items:center;gap:6px;padding:14px 12px 0;flex-wrap:wrap}
 .mb-head h2{margin:0;font-size:18px;flex:1;white-space:nowrap}
 .mb-back{background:none;font-size:22px;color:var(--text);padding:4px 6px;line-height:1}
-.mb-tabs{display:flex;gap:8px;margin-left:auto}
-.mb-tab{background:#fff;border:1px solid #D8E8DF;color:var(--text);padding:8px 15px;border-radius:22px;font-size:14px;font-weight:600}
-.mb-tab.active{background:var(--green2);border-color:var(--green2);color:#fff}
+.mb-tabs{display:flex;gap:4px;margin-left:auto}
+.mb-tab{background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);padding:10px 8px;border-radius:0;font-size:14.5px;font-weight:600}
+.mb-tab.active{background:none;border-color:var(--green2);color:var(--green);font-weight:700}
 .mb-search{margin:12px 12px 0}
 .mb-search input{border-radius:24px}
 .mb-card{background:#fff;border:1px solid #EAF4EE;border-radius:16px;margin:10px 12px;box-shadow:0 1px 6px rgba(14,122,92,.06);overflow:hidden}
@@ -165,6 +165,7 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 #authView{background:#fff;min-height:100vh}
 .auth-input{border:1px solid #2FA97C;border-radius:12px;padding:13px 14px;background:#fff}
 .btn.solid{background:var(--green);box-shadow:none}
+.btn.outline{background:#fff;color:var(--green);border:1.5px solid var(--green2);box-shadow:none}
 svg.lic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
 h2 svg.lic{color:var(--green2)}
 .actions svg.lic{width:15px;height:15px;vertical-align:-2px}
@@ -247,7 +248,7 @@ h2 svg.lic{color:var(--green2)}
     <button data-tab="forum" class="active"><span class="ic"><svg class="lic"><use href="#i-home"/></svg></span>Forum</button>
     <button data-tab="story"><span class="ic"><svg class="lic"><use href="#i-camera"/></svg></span>Story</button>
     <button data-tab="chat"><span class="ic"><svg class="lic"><use href="#i-chat"/></svg></span>Chat<span id="chatBadge" class="badge hidden">0</span></button>
-    <button data-tab="profil"><span class="ic"><svg class="lic"><use href="#i-user"/></svg></span>Profil Saya</button>
+    <button data-tab="profil"><span class="ic"><svg class="lic"><use href="#i-user"/></svg></span>Profil</button>
   </nav>
 </div>
 
@@ -258,7 +259,7 @@ h2 svg.lic{color:var(--green2)}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "3.0.1";
+const APP_VERSION = "2.10.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -565,10 +566,10 @@ const CATS = ["Pengumuman","Kegiatan & Lomba","Diskusi","Tanya Jawab","Aspirasi"
 let forumSearch = "", forumSort = "new";
 async function renderForum(){
   const main = $("#mainArea");
-  main.innerHTML = `<button class="btn light small" onclick="go('cariforum')" style="margin:10px 12px 0">🔍 Cari / Ganti Forum</button><div id="ketuaInfoSlot"></div><div class="card storycard">
-    <h2>Story Terbaru</h2>
+  main.innerHTML = `<button class="btn light small" onclick="go('cariforum')" style="margin:10px 12px 0">🔍 Cari / Ganti Forum</button><div id="ketuaInfoSlot"></div>
+  <div style="padding:12px 12px 0">
     <button class="story-make" onclick="storyUpload()"><span class="plus">＋</span>Buat Story Baru</button>
-    <div class="stories" id="storyStrip"></div>
+    <div class="stories" id="storyStrip" style="padding:10px 2px 0"></div>
   </div>
   <div class="menu5">
     <button class="tile sm" onclick="openPage('member')"><span class="ic"><svg class="lic"><use href="#i-users"/></svg></span>Member<span class="cnt" id="memberCount"></span></button>
@@ -780,9 +781,9 @@ async function renderCariForum(){
   curPage = "cariforum"; curTab = "";
   document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
   const main = $("#mainArea");
-  main.innerHTML = `<div class="row" style="padding:14px 12px 0"><h2 style="margin:0;flex:1">Cari Forum</h2><button class="btn small" onclick="openCreateForum()">＋ Buat</button></div>
+  main.innerHTML = `<div style="background:#0E7A5C;color:#fff;padding:13px 14px;display:flex;align-items:center;gap:10px"><h2 style="margin:0;flex:1;color:#fff;font-size:18px">Cari Forum</h2><button onclick="openCreateForum()" style="background:#fff;color:var(--green);padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px">＋ Buat</button></div>
   <div class="card"><div class="searchwrap"><svg class="lic"><use href="#i-search"/></svg><input id="cfSearch" placeholder="Cari nama forum..." value="${esc(window._cfQuery || "")}"></div>
-  <div class="chips" id="cfChips">${["Semua","Warga","Hobi","Usaha"].map(c => `<button onclick="window._cfCat='${c}';renderCariForum()" style="${(window._cfCat || "Semua") === c ? "background:#2FA97C;color:#fff" : ""}">${c}</button>`).join("")}</div></div>
+  <div class="chips" id="cfChips">${["Semua","Warga","Hobi","Usaha"].map(c => `<button onclick="window._cfCat='${c}';renderCariForum()" style="${(window._cfCat || "Semua") === c ? "background:#2FA97C;color:#fff;border:1px solid #2FA97C;border-radius:20px" : "background:#fff;color:var(--text);border:1px solid #D8E8DF;border-radius:20px"}">${c}</button>`).join("")}</div></div>
   <div id="cfList"><p class="small" style="padding:14px">Memuat forum...</p></div>`;
   await loadForums();
   window._cfCounts = {};
@@ -799,7 +800,7 @@ async function renderCariForum(){
     box.innerHTML = list.map(f => {
       const n = window._cfCounts[f.id] || 0;
       const st = window._cfMine[f.id];
-      const btn = st === "approved" ? `<button class="btn small" onclick="openForum('${f.id}')">Buka</button>` : st === "pending" ? `<button class="btn small light" disabled>Menunggu Persetujuan</button>` : `<button class="btn small" onclick="joinForum('${f.id}')">Gabung</button>`;
+      const btn = st === "approved" ? `<button class="btn small outline" style="border-radius:20px" onclick="openForum('${f.id}')">Buka</button>` : st === "pending" ? `<button class="btn small light" style="border-radius:20px" disabled>Menunggu Persetujuan</button>` : `<button class="btn small" style="border-radius:20px" onclick="joinForum('${f.id}')">Gabung</button>`;
       const initial = esc((f.name || "?").trim().charAt(0).toUpperCase());
       return `<div class="card"><div class="row"><div class="avatar" style="background:#2FA97C;font-weight:700">${initial}</div><div class="grow"><b style="font-size:15.5px">${esc(f.name)}</b><div class="small">${n} Anggota${f.category ? " • " + esc(f.category) : ""}</div></div>${btn}</div></div>`;
     }).join("");
@@ -930,6 +931,7 @@ function renderProfil(){
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>7 Des 2026</b> — Penyelarasan tampilan final sesuai acuan (v2.10.0). Penomoran kembali ke seri 2 sesuai permintaan Bos.</div>
       <div>• <b>7 Des 2026</b> — Perbaikan: pembaruan aplikasi langsung tampil (v3.0.1).</div>
       <div>• <b>7 Des 2026</b> — Banyak forum: Cari/Buat/Gabung forum + pembuat forum adalah ketua (v3.0.0).</div>
       <div>• <b>7 Des 2026</b> — Layar masuk/daftar baru + Ganti Sandi (v2.9.0).</div>
