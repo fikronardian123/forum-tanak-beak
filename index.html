@@ -6,7 +6,7 @@
 <title>Forum Tanak Beak</title>
 <meta name="theme-color" content="#DFF5EA">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png">
 <style>
 :root{--green:#0E7A5C;--green2:#2FA97C;--light:#57C79C;--bg:#F4FBF7;--card:#fff;--text:#1B2B25;--muted:#6B7F74;--line:#E2EFE8;--bubble:#DFF5E9;--grad:linear-gradient(135deg,#DFF5EA,#C9EEDC);--shadow:0 1px 5px rgba(14,122,92,.08)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -24,7 +24,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--green2);outline:none}
 h2{font-size:17px;margin-bottom:8px}
 .small{font-size:12.5px;color:var(--muted)}
 .hidden{display:none!important}
-header{position:sticky;top:0;z-index:20;background:var(--grad);color:#0E5C45;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 8px rgba(14,122,92,.10)}
+header{position:sticky;top:0;z-index:20;background:#0E7A5C;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 8px rgba(14,122,92,.25)}
+header .hbtn{background:rgba(255,255,255,.18);color:#fff;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;flex:none;position:relative}
+header .hbtn svg.lic{width:20px;height:20px;stroke:#fff}
 header .title{font-size:18px;font-weight:700;flex:1}
 header .sub{font-size:12px;opacity:.85}
 .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;flex:none;overflow:hidden;background:#999}
@@ -122,7 +124,7 @@ main{flex:1;display:flex;flex-direction:column}
 select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .searchrow{display:flex;gap:8px}
 .searchrow input{flex:1}
-.live-dot{font-size:11px;color:#0E7A5C;font-weight:700;white-space:nowrap}
+.live-dot{font-size:11px;color:#fff;font-weight:700;white-space:nowrap;opacity:.92}
 .pf-card{padding:12px}
 .pf-photo-wrap{position:relative;width:56px;flex:none}
 .pf-cam{position:absolute;right:-4px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3);padding:0}
@@ -152,8 +154,10 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .mb-name{font-size:15.5px;font-weight:700}
 .mb-status{font-size:13px;color:var(--muted);margin-top:1px}
 .mb-status.on{color:var(--green2);font-weight:600}
-.mb-chatbtn{width:44px;height:44px;border-radius:50%;background:#E4F6EE;color:var(--green);display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.mb-chatbtn{background:var(--green2);color:#fff;padding:9px 16px;border-radius:20px;font-size:13.5px;font-weight:700;flex:none;width:auto;height:auto}
 .mb-chatbtn svg.lic{width:21px;height:21px}
+/* v2.8: kartu info ketua */
+.ketua-strip{margin:10px 12px 0}
 .mb-editbtn{background:#F1F5F3;color:var(--text);padding:9px 14px;border-radius:20px;font-size:13.5px;font-weight:600;flex:none}
 .mb-radio{width:21px;height:21px;border-radius:50%;border:2px solid #C9D8CF;flex:none;display:flex;align-items:center;justify-content:center}
 .mb-radio.sel{border-color:var(--green2)}
@@ -237,13 +241,12 @@ h2 svg.lic{color:var(--green2)}
       <div class="sub" id="myRole">Anggota</div>
     </div>
     <span id="liveDot" class="live-dot hidden">● Live</span>
-    <button id="btnLogout" style="background:rgba(14,122,92,.12);color:#0E5C45;padding:7px 11px;font-size:12.5px">Keluar</button>
+    <button class="hbtn" onclick="openNotif()" aria-label="Notifikasi"><svg class="lic"><use href="#i-bell"/></svg><span id="notifBadge" class="badge hidden" style="top:-5px;right:-7px">0</span></button>
   </header>
   <main id="mainArea"></main>
   <nav>
     <button data-tab="forum" class="active"><span class="ic"><svg class="lic"><use href="#i-home"/></svg></span>Forum</button>
     <button data-tab="chat"><span class="ic"><svg class="lic"><use href="#i-chat"/></svg></span>Chat<span id="chatBadge" class="badge hidden">0</span></button>
-    <button data-tab="kas"><span class="ic"><svg class="lic"><use href="#i-receipt"/></svg></span>Laporan Keuangan</button>
     <button data-tab="profil"><span class="ic"><svg class="lic"><use href="#i-user"/></svg></span>Profil Saya</button>
   </nav>
 </div>
@@ -255,7 +258,7 @@ h2 svg.lic{color:var(--green2)}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.7.0";
+const APP_VERSION = "2.8.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -479,7 +482,6 @@ $("#btnRsSave").onclick = async () => {
     toast("Kata sandi baru tersimpan ✅ Silakan masuk dengan kata sandi baru");
   }catch(e){ toast("Gagal: " + e.message); }
 };
-$("#btnLogout").onclick = () => { if(confirm("Keluar dari Forum Tanak Beak?")){ localStorage.removeItem("ftb_member"); location.reload(); } };
 async function enterApp(){
   $("#authView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   await refreshMembers();
@@ -500,6 +502,7 @@ function backBar(title){ return `<div class="row" style="padding:12px 12px 0"><b
 async function unreadTotal(){ if(!me) return 0; const rows = await get("chat_messages", "&receiver_id=eq." + me.id + "&read_at=is.null&select=id"); return rows.length; }
 function startPolling(){ if(pollTimer) clearInterval(pollTimer); const tick = async () => { try{
   const n = await unreadTotal(); const b = $("#chatBadge"); b.textContent = n; b.classList.toggle("hidden", n === 0);
+  const nb = $("#notifBadge"); if(nb){ nb.textContent = n; nb.classList.toggle("hidden", n === 0); }
   // Notifikasi HP: jumlah pesan belum dibaca bertambah saat aplikasi tidak fokus
   const prev = (window._prevUnread === undefined) ? n : window._prevUnread;
   if(n > prev && document.hidden && localStorage.getItem("ftb_notif") === "1" && "Notification" in window && Notification.permission === "granted"){
@@ -533,7 +536,7 @@ const CATS = ["Pengumuman","Kegiatan & Lomba","Diskusi","Tanya Jawab","Aspirasi"
 let forumSearch = "", forumSort = "new";
 async function renderForum(){
   const main = $("#mainArea");
-  main.innerHTML = `<div class="card storycard">
+  main.innerHTML = `<div id="ketuaInfoSlot"></div><div class="card storycard">
     <h2>Story Terbaru</h2>
     <button class="story-make" onclick="storyUpload()"><span class="plus">＋</span>Buat Story Baru</button>
     <div class="stories" id="storyStrip"></div>
@@ -561,6 +564,7 @@ async function renderForum(){
   </div>
   <div id="postList"></div>`;
   $("#memberCount").textContent = members.length + " member";
+  loadKetuaInfo();
   $("#btnPost").onclick = async () => { const t = $("#postText").value.trim(); if(!t) return toast("Tulis dulu postingannya"); try{ await ins("posts", { author_id: me.id, category: $("#postCat").value, content: t }); const y = window.scrollY; renderForum(); window.scrollTo(0, y); }catch(e){ toast("Gagal: " + e.message); } };
   $("#postSearch").oninput = e => { forumSearch = e.target.value; loadPosts(); };
   $("#postSort").onchange = e => { forumSort = e.target.value; loadPosts(); };
@@ -575,8 +579,8 @@ async function loadStories(){
   const groups = {}; stories.forEach(s => { (groups[s.uploader_id] = groups[s.uploader_id] || []).push(s); });
   window._storyViews = await loadViewCounts("story_views");
   let html = ``;
+  if(groups[me.id]) html += `<button class="story" style="position:relative" onclick="viewStories('${me.id}')"><div class="ring mine">${avatarHtml(me)}</div><span style="position:absolute;top:1px;right:5px;width:18px;height:18px;border-radius:50%;background:var(--green2);color:#fff;font-size:13px;line-height:18px;display:flex;align-items:center;justify-content:center">+</span><span>Story Saya</span></button>`;
   for(const uid in groups){ if(uid === me.id) continue; const m = memberById[uid]; if(!m) continue; html += `<button class="story" onclick="viewStories('${uid}')"><div class="ring">${avatarHtml(m)}</div><span>${esc(m.name.split(" ")[0])}</span></button>`; }
-  if(groups[me.id]) html += `<button class="story" onclick="viewStories('${me.id}')"><div class="ring">${avatarHtml(me)}</div><span>Story Kamu</span></button>`;
   strip.innerHTML = html || `<span class="small" style="padding:6px 2px">Belum ada story hari ini — jadilah yang pertama!</span>`;
   window._storyGroups = groups;
 }
@@ -678,6 +682,68 @@ function toggleComments(pid){
 }
 async function sendComment(pid){ const inp = $("#ci-" + pid); const t = inp.value.trim(); if(!t) return; try{ await ins("comments", { post_id: pid, author_id: me.id, content: t }); loadPosts().then(() => toggleComments(pid)); }catch(e){ toast("Gagal: " + e.message); } }
 async function deleteComment(cid, pid){ if(!confirm("Hapus komentar ini?")) return; try{ await del("comments", "id=eq." + cid); loadPosts().then(() => toggleComments(pid)); }catch(e){ toast("Gagal: " + e.message); } }
+/* ================= INFO DARI KETUA (v2.8.0, Tugas #28) ================= */
+// Tabel public.ketua_info dibuat terpisah (id, text, updated_by, created_at).
+// Bila tabel belum ada, try/catch menampilkan teks jujur "Belum ada info dari Ketua".
+let ketuaInfoCache = null;
+async function loadKetuaInfo(slotId, compact){
+  const slot = document.getElementById(slotId || "ketuaInfoSlot"); if(!slot) return;
+  let info = null;
+  try{ const rows = await get("ketua_info", "&order=created_at.desc&limit=1"); info = rows[0] || null; }catch(e){ info = null; }
+  ketuaInfoCache = info;
+  slot.innerHTML = ketuaInfoHtml(info, compact);
+}
+function ketuaInfoHtml(info, compact){
+  const ketua = memberById[ketuaId];
+  const byName = info && info.updated_by ? (memberById[info.updated_by]?.name || "") : (ketua ? ketua.name : "");
+  if(compact){
+    const txt = info ? (info.text.length > 80 ? info.text.slice(0, 80) + "…" : info.text) : "Belum ada info dari Ketua.";
+    return `<div class="card ketua-strip"><div class="row"><span style="font-size:18px">📣</span><div class="grow" style="font-size:13.5px"><b>Info Ketua:</b> ${esc(txt)}</div></div></div>`;
+  }
+  if(!info) return `<div class="card" style="margin-bottom:0"><div class="row"><span style="font-size:20px">📣</span><div class="grow"><b>Info dari Ketua</b> <span class="cat">Ketua Forum</span><div class="small">Belum ada info dari Ketua.</div></div>${isKetua() ? `<button class="btn small" onclick="editKetuaInfo()">Ubah Info</button>` : ""}</div></div>`;
+  return `<div class="card" style="margin-bottom:0"><div class="row"><span style="font-size:20px">📣</span><div class="grow"><b>Info dari Ketua</b> <span class="cat">Ketua Forum</span><div style="font-size:14px;margin-top:2px;white-space:pre-wrap;word-break:break-word">${esc(info.text)}</div><div class="small">diperbarui ${ago(info.created_at)}${byName ? " • oleh " + esc(byName) : ""}</div></div>${isKetua() ? `<button class="btn small" onclick="editKetuaInfo()">Ubah Info</button>` : ""}</div></div>`;
+}
+function editKetuaInfo(){
+  const cur = ketuaInfoCache ? ketuaInfoCache.text : "";
+  openModal(`<h2>📣 Info dari Ketua</h2><div style="height:10px"></div><textarea id="kiText" style="min-height:110px" placeholder="Tulis info/pengumuman untuk semua member...">${esc(cur)}</textarea><div style="height:12px"></div><button class="btn" id="kiSave">Simpan Info</button>`, true);
+  $("#kiSave").onclick = async () => {
+    const t = $("#kiText").value.trim(); if(!t) return toast("Tulis dulu infonya");
+    try{
+      if(ketuaInfoCache) await upd("ketua_info", "id=eq." + ketuaInfoCache.id, { text: t, updated_by: me.id });
+      else await ins("ketua_info", { text: t, updated_by: me.id });
+      closeModal(); loadKetuaInfo(); toast("Info Ketua tersimpan ✅");
+    }catch(e){ toast("Gagal: " + e.message); }
+  };
+}
+/* ================= NOTIFIKASI (v2.8.0, Tugas #28) ================= */
+// Hanya dari data nyata yang sudah tersedia di server; tidak ada isi yang dikarang.
+async function openNotif(){
+  openModal(`<h2><svg class="lic"><use href="#i-bell"/></svg> Notifikasi</h2><div id="notifList"><p class="small">Memuat notifikasi...</p></div>`, true);
+  const items = [];
+  try{
+    const unread = await get("chat_messages", "&receiver_id=eq." + me.id + "&read_at=is.null&order=created_at.desc");
+    const bySender = {};
+    unread.forEach(m => { (bySender[m.sender_id] = bySender[m.sender_id] || []).push(m); });
+    for(const sid in bySender){ const snd = memberById[sid] || { name: "Member" }; items.push({ icon: "💬", title: bySender[sid].length + " pesan belum dibaca dari " + snd.name, sub: (bySender[sid][0].content || "").slice(0, 80), go: "openChat('" + sid + "')" }); }
+  }catch(e){}
+  try{
+    if(isKetua()){
+      const pend = await get("members", "&status=eq.pending&order=created_at.asc");
+      if(pend.length) items.push({ icon: "🙋", title: pend.length + " pendaftar menunggu persetujuan", sub: pend.slice(0, 3).map(p => p.name).join(", "), go: "openPage('member')" });
+    }
+  }catch(e){}
+  try{
+    const rows = await get("ketua_info", "&order=created_at.desc&limit=1");
+    if(rows[0]){ ketuaInfoCache = rows[0]; items.push({ icon: "📣", title: "Info dari Ketua", sub: rows[0].text.slice(0, 80), go: "go('forum')" }); }
+  }catch(e){}
+  try{
+    const posts = await get("posts", "&order=created_at.desc&limit=3");
+    posts.forEach(p => { const a = memberById[p.author_id] || { name: "Member" }; items.push({ icon: "📝", title: "Postingan terbaru dari " + a.name, sub: (p.content || "").slice(0, 80), go: "go('forum')" }); });
+  }catch(e){}
+  const box = $("#notifList"); if(!box) return;
+  if(!items.length){ box.innerHTML = `<div style="text-align:center;padding:18px 6px"><b>Belum ada notifikasi.</b><p class="small" style="margin-top:4px">Pesan belum dibaca, pendaftar menunggu, info Ketua, dan postingan terbaru akan muncul di sini.</p></div>`; return; }
+  box.innerHTML = items.map(it => `<div class="list-row" style="cursor:pointer" onclick="closeModal();${it.go}"><span style="font-size:20px">${it.icon}</span><div class="grow"><b style="font-size:14px">${esc(it.title)}</b><div class="small">${esc(it.sub)}</div></div><span style="color:var(--muted)">›</span></div>`).join("");
+}
 /* ================= MEMBER ================= */
 function initialsOf(name){ const w = (name || "?").trim().split(/\s+/); if(w.length > 1) return (w[0][0] + w[1][0]).toUpperCase(); return (w[0] || "?").slice(0, 2).toUpperCase(); }
 function mbAvatar(m){ const dot = isOnline(m) ? `<span class="mb-dot"></span>` : ""; if(m.photo_path) return `<div class="mb-avwrap"><div class="mb-av"><img src="${mediaUrl(m.photo_path)}" alt=""></div>${dot}</div>`; return `<div class="mb-avwrap"><div class="mb-av" style="background:${esc(m.avatar_color || "#999")}">${esc(initialsOf(m.name))}</div>${dot}</div>`; }
@@ -686,7 +752,7 @@ async function renderMember(){
   const main = $("#mainArea"); await refreshMembers();
   const votes = await get("votes"); const count = {}; let myVote = null;
   votes.forEach(v => { count[v.candidate_id] = (count[v.candidate_id]||0) + 1; if(v.voter_id === me.id) myVote = v.candidate_id; });
-  const tab = window._mbTab || "semua";
+  const tab = window._mbTab || "member";
   const q = window._mbQuery || "";
   let pendingHtml = "";
   if(isKetua()){
@@ -694,10 +760,13 @@ async function renderMember(){
     if(pend.length) pendingHtml = `<div class="card"><h2>Menunggu Persetujuan (${pend.length})</h2>${ketuaId ? "" : `<p class="small">Belum ada ketua terpilih — sebagai member pertama, kamu bisa menyetujui pendaftar untuk sementara.</p>`}` + pend.map(p => `<div class="list-row">${avatarHtml(p)}<div class="grow"><b>${esc(p.name)}</b><div class="small">${ago(p.created_at)}</div></div><button class="btn small" onclick="approveMember('${p.id}')">Setujui</button><button class="btn small danger" onclick="rejectMember('${p.id}')">Tolak</button></div>`).join("") + `</div>`;
   }
   main.innerHTML = `
-  <div class="mb-head"><button class="mb-back" onclick="go('forum')" aria-label="Kembali">←</button><h2>Member (${members.length})</h2><div class="mb-tabs"><button class="mb-tab${tab === "semua" ? " active" : ""}" onclick="window._mbTab='semua';renderMember()">Semua</button><button class="mb-tab${tab === "online" ? " active" : ""}" onclick="window._mbTab='online';renderMember()">Online</button><button class="mb-tab${tab === "voting" ? " active" : ""}" onclick="window._mbTab='voting';renderMember()">Voting</button></div></div>
+  <div class="mb-head"><button class="mb-back" onclick="go('forum')" aria-label="Kembali">←</button><h2>Member (${members.length})</h2><div class="mb-tabs"><button class="mb-tab${tab === "member" ? " active" : ""}" onclick="window._mbTab='member';renderMember()">Member</button><button class="mb-tab${tab === "voting" ? " active" : ""}" onclick="window._mbTab='voting';renderMember()">Voting Ketua</button></div></div>
+  <div class="card"><div class="row">${avatarHtml(me, "lg")}<div class="grow"><b style="font-size:16px">${esc(me.name)}</b><div class="small">${roleLabel(me)}</div>${me.bio ? `<div style="font-size:13.5px;margin-top:2px">${esc(me.bio)}</div>` : ""}</div><button class="mb-editbtn" onclick="go('profil')">Edit Profil</button></div></div>
+  <div id="ketuaInfoSlotMember"></div>
   <div class="mb-search searchwrap"><svg class="lic"><use href="#i-search"/></svg><input id="mbSearch" placeholder="Cari nama member…" value="${esc(q)}"></div>
   <div class="mb-card" id="mbCard"></div>
-  ${tab === "semua" ? pendingHtml : ""}`;
+  ${tab === "member" ? pendingHtml : ""}`;
+  loadKetuaInfo("ketuaInfoSlotMember", true);
   const draw = () => {
     const qq = ($("#mbSearch").value || "").toLowerCase();
     window._mbQuery = $("#mbSearch").value || "";
@@ -708,8 +777,7 @@ async function renderMember(){
       return;
     }
     let list = members.filter(m => m.name.toLowerCase().includes(qq));
-    if(tab === "online") list = list.filter(m => isOnline(m));
-    card.innerHTML = list.map(m => `<div class="mb-row">${mbAvatar(m)}<div class="grow"><div class="mb-name">${esc(m.name)} ${ketuaId === m.id ? "👑" : ""}</div>${mbStatus(m)}</div>${m.id === me.id ? `<button class="mb-editbtn" onclick="go('profil')">Edit Profil</button>` : `<button class="mb-chatbtn" onclick="openChat('${m.id}')" aria-label="Chat ${esc(m.name)}"><svg class="lic"><use href="#i-chat"/></svg></button>`}</div>`).join("") || `<p class="small" style="padding:16px 14px">${tab === "online" ? "Tidak ada member online saat ini." : "Tidak ada member cocok."}</p>`;
+    card.innerHTML = list.map(m => `<div class="mb-row">${mbAvatar(m)}<div class="grow"><div class="mb-name">${esc(m.name)} ${ketuaId === m.id ? "👑" : ""}</div>${mbStatus(m)}</div>${m.id === me.id ? `<button class="mb-editbtn" onclick="go('profil')">Edit Profil</button>` : `<button class="mb-chatbtn" onclick="openChat('${m.id}')">Chat</button>`}</div>`).join("") || `<p class="small" style="padding:16px 14px">Tidak ada member cocok.</p>`;
   };
   draw();
   $("#mbSearch").oninput = draw;
@@ -754,6 +822,7 @@ function renderProfil(){
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>7 Des 2026</b> — Tampilan menu baru + Info dari Ketua + ikon baru (v2.8.0).</div>
       <div>• <b>7 Des 2026</b> — Tampilan Member baru ala acuan Bos: tab Semua/Online/Voting, daftar ringkas satu kartu, avatar inisial + titik online, tombol chat bulat dan Edit Profil.</div>
       <div>• <b>7 Des 2026</b> — Tata letak Forum baru: kartu Story Terbaru, menu 5 kotak, kartu postingan gaya Facebook + Bagikan, navigasi bawah 4 menu.</div>
       <div>• <b>7 Des 2026</b> — Tampilan baru Segar Minimalis: tema terang lapang, warna mint lembut, dan ikon garis tipis di seluruh aplikasi.</div>
@@ -802,7 +871,7 @@ function openChat(uid){ chatWith = uid; curPage = "chatroom"; document.querySele
 async function renderRoom(){
   const m = memberById[chatWith] || { name: "Member" };
   $("#mainArea").innerHTML = `<div class="chatwrap">
-    <div class="row" style="background:#fff;padding:9px 12px;border-bottom:1px solid var(--line)"><button class="btn small light" onclick="go('chat')">←</button>${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b><div class="small">${roleLabel(m)} • ${onlineLabel(m)}</div></div></div>
+    <div class="row" style="background:#0E7A5C;color:#fff;padding:9px 12px"><button onclick="go('chat')" style="background:rgba(255,255,255,.18);color:#fff;font-size:19px;padding:4px 10px;border-radius:8px" aria-label="Kembali">←</button>${avatarHtml(m)}<div class="grow"><b>${esc(m.name)}</b><div class="small" style="color:rgba(255,255,255,.85)">${roleLabel(m)}${isOnline(m) ? " • ● online" : (m.last_seen ? " • terakhir dilihat " + ago(m.last_seen) : "")}</div></div></div>
     <div class="msgs" id="roomMsgs"></div>
     <div class="chatbar"><input id="roomInput" placeholder="Ketik pesan..."><button id="roomSend"><svg class="lic" style="width:20px;height:20px;stroke:#fff"><use href="#i-send"/></svg></button></div>
   </div>`;
