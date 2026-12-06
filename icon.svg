@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#075E54"/>
-  <text x="256" y="300" font-size="230" text-anchor="middle">🏡</text>
-  <text x="256" y="420" font-size="64" font-family="system-ui, sans-serif" font-weight="700" fill="#ffffff" text-anchor="middle">FTB</text>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DFF5EA"/><stop offset="1" stop-color="#C9EEDC"/></linearGradient></defs>
+  <rect width="512" height="512" rx="96" fill="url(#g)"/>
+  <g fill="none" stroke="#2FA97C" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M96 272l160-140 160 140"/><path d="M130 250v150h90v-100h72v100h90V250"/></g>
+  <text x="256" y="448" font-size="56" font-family="system-ui, sans-serif" font-weight="700" fill="#0E7A5C" text-anchor="middle">FTB</text>
 </svg>
