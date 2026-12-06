@@ -235,7 +235,7 @@ h2 svg.lic{color:var(--green2)}
   <header>
     <div id="myAvatar" class="avatar" style="width:38px;height:38px;font-size:18px"></div>
     <div class="grow" style="flex:1;min-width:0">
-      <div class="title" style="font-size:16.5px">Forum Tanak Beak</div>
+      <div class="title" id="forumTitle" style="font-size:16.5px">Forum Tanak Beak</div>
       <div class="sub" id="myRole">Anggota</div>
     </div>
     <span id="liveDot" class="live-dot hidden">● Live</span>
@@ -244,6 +244,7 @@ h2 svg.lic{color:var(--green2)}
   <main id="mainArea"></main>
   <nav>
     <button data-tab="forum" class="active"><span class="ic"><svg class="lic"><use href="#i-home"/></svg></span>Forum</button>
+    <button data-tab="story"><span class="ic"><svg class="lic"><use href="#i-camera"/></svg></span>Story</button>
     <button data-tab="chat"><span class="ic"><svg class="lic"><use href="#i-chat"/></svg></span>Chat<span id="chatBadge" class="badge hidden">0</span></button>
     <button data-tab="profil"><span class="ic"><svg class="lic"><use href="#i-user"/></svg></span>Profil Saya</button>
   </nav>
@@ -256,7 +257,7 @@ h2 svg.lic{color:var(--green2)}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.9.0";
+const APP_VERSION = "3.0.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -339,7 +340,26 @@ let curTab = "forum";
 let curPage = "forum";     // forum | member | galeri | arisan | tabungan | kas | chatroom
 let chatWith = null;
 let pollTimer = null;
-async function refreshMembers(){ members = await get("members", "&status=eq.approved&order=created_at.asc"); memberById = {}; members.forEach(m => memberById[m.id] = m); const votes = await get("votes"); const count = {}; votes.forEach(v => count[v.candidate_id] = (count[v.candidate_id]||0) + 1); let best = 0, bestId = null, tie = false; for(const id in count){ if(count[id] > best){ best = count[id]; bestId = id; tie = false; } else if(count[id] === best){ tie = true; } } ketuaId = (bestId && !tie) ? bestId : null; }
+let forums = [];
+let activeForum = null;
+let forumMemberIds = new Set();
+const fq = () => activeForum ? "&forum_id=eq." + activeForum.id : "";
+async function loadForums(){ try{ forums = await get("forums", "&order=created_at.asc"); }catch(e){ forums = []; } if(activeForum){ const f = forums.find(x => x.id === activeForum.id); if(f) activeForum = f; } }
+async function ensureActiveForum(){
+  await loadForums();
+  const saved = localStorage.getItem("ftb_forum");
+  let fm = [];
+  try{ fm = await get("forum_members", "&member_id=eq." + me.id + "&status=eq.approved"); }catch(e){}
+  forumMemberIds = new Set(fm.map(r => r.forum_id));
+  const mine = forums.filter(f => forumMemberIds.has(f.id));
+  if(saved){ const f = mine.find(x => x.id === saved); if(f){ activeForum = f; } }
+  if(!activeForum && mine.length){ activeForum = mine[0]; localStorage.setItem("ftb_forum", activeForum.id); }
+  if(activeForum){ try{ window._forumMembers = await get("forum_members", "&forum_id=eq." + activeForum.id); }catch(e){ window._forumMembers = []; } return true; }
+  window._forumMembers = [];
+  activeForum = null;
+  return false;
+}
+async function refreshMembers(){ members = await get("members", "&status=eq.approved&order=created_at.asc"); memberById = {}; members.forEach(m => memberById[m.id] = m); const votes = await get("votes", fq()); const count = {}; votes.forEach(v => count[v.candidate_id] = (count[v.candidate_id]||0) + 1); let best = 0, bestId = null, tie = false; for(const id in count){ if(count[id] > best){ best = count[id]; bestId = id; tie = false; } else if(count[id] === best){ tie = true; } } if(bestId && !tie){ ketuaId = bestId; } else if(activeForum && activeForum.created_by){ ketuaId = activeForum.created_by; } else { ketuaId = null; } }
 const isKetua = () => me && (ketuaId === me.id || (ketuaId === null && members.length > 0 && members[0].id === me.id)); // bila belum ada ketua terpilih, member pertama bertindak sebagai penanggung jawab sementara agar pendaftar tidak tertahan
 function roleLabel(m){ return ketuaId === m.id ? "👑 Ketua Forum" : "Anggota"; }
 /* ================= AUTH ================= */
@@ -488,15 +508,20 @@ async function enterApp(){
   $("#authView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   await refreshMembers();
   if(!memberById[me.id]){ const fresh = await get("members", "&id=eq." + me.id); if(fresh[0]) me = fresh[0]; }
-  renderHeader(); go("forum"); startPolling(); startHeartbeat(); const ld = $("#liveDot"); if(ld) ld.classList.remove("hidden");
+  const hasForum = await ensureActiveForum();
+  await refreshMembers();
+  renderHeader();
+  if(hasForum){ go("forum"); } else { renderCariForum(); }
+  startPolling(); startHeartbeat(); const ld = $("#liveDot"); if(ld) ld.classList.remove("hidden");
 }
-function renderHeader(){ $("#myAvatar").outerHTML = avatarHtml(me).replace('class="avatar', 'id="myAvatar" class="avatar').replace("<div", '<div style="width:38px;height:38px;font-size:18px"'); $("#myRole").textContent = roleLabel(me) + " • " + me.name; }
+function renderHeader(){ $("#myAvatar").outerHTML = avatarHtml(me).replace('class="avatar', 'id="myAvatar" class="avatar').replace("<div", '<div style="width:38px;height:38px;font-size:18px"'); $("#myRole").textContent = roleLabel(me) + " • " + me.name; const ft = $("#forumTitle"); if(ft) ft.textContent = activeForum ? activeForum.name : "Forum Tanak Beak"; }
 /* ================= NAV ================= */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
 function go(tab){
+  if(tab === "cariforum"){ curTab = ""; curPage = "cariforum"; document.querySelectorAll("nav button").forEach(b => b.classList.remove("active")); renderCariForum(); window.scrollTo(0,0); return; }
   curTab = tab; curPage = tab === "chat" ? "chat" : tab;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  if(tab === "forum") renderForum(); else if(tab === "chat") renderChatList(); else if(tab === "kas") renderKas(); else if(tab === "profil"){ pfDraft = null; pfEditMode = false; renderProfil(); }
+  if(tab === "forum") renderForum(); else if(tab === "story") renderStoryPage(); else if(tab === "chat") renderChatList(); else if(tab === "kas") renderKas(); else if(tab === "profil"){ pfDraft = null; pfEditMode = false; renderProfil(); }
   window.scrollTo(0,0);
 }
 function openPage(page){ curPage = page; if(page === "member") renderMember(); else if(page === "galeri") renderGaleri(); else if(page === "arisan") renderArisan(); else if(page === "tabungan") renderTabungan(); else if(page === "kas") renderKas(); else if(page === "gantisandi") renderGantiSandi(); window.scrollTo(0,0); }
@@ -515,6 +540,7 @@ function startPolling(){ if(pollTimer) clearInterval(pollTimer); const tick = as
   if(curPage === "chatroom" && chatWith) loadRoom(false);
   else if(curPage === "chat") renderChatList(true);
   else if(curPage === "forum"){ loadPosts(); loadStories(); }
+  else if(curPage === "story"){ loadStories(); }
   else if(["galeri","arisan","tabungan","kas"].includes(curPage)){
     const modalOpen = $("#modalRoot") && $("#modalRoot").innerHTML.trim() !== "";
     const ae = document.activeElement;
@@ -538,7 +564,7 @@ const CATS = ["Pengumuman","Kegiatan & Lomba","Diskusi","Tanya Jawab","Aspirasi"
 let forumSearch = "", forumSort = "new";
 async function renderForum(){
   const main = $("#mainArea");
-  main.innerHTML = `<div id="ketuaInfoSlot"></div><div class="card storycard">
+  main.innerHTML = `<button class="btn light small" onclick="go('cariforum')" style="margin:10px 12px 0">🔍 Cari / Ganti Forum</button><div id="ketuaInfoSlot"></div><div class="card storycard">
     <h2>Story Terbaru</h2>
     <button class="story-make" onclick="storyUpload()"><span class="plus">＋</span>Buat Story Baru</button>
     <div class="stories" id="storyStrip"></div>
@@ -567,7 +593,7 @@ async function renderForum(){
   <div id="postList"></div>`;
   $("#memberCount").textContent = members.length + " member";
   loadKetuaInfo();
-  $("#btnPost").onclick = async () => { const t = $("#postText").value.trim(); if(!t) return toast("Tulis dulu postingannya"); try{ await ins("posts", { author_id: me.id, category: $("#postCat").value, content: t }); const y = window.scrollY; renderForum(); window.scrollTo(0, y); }catch(e){ toast("Gagal: " + e.message); } };
+  $("#btnPost").onclick = async () => { const t = $("#postText").value.trim(); if(!t) return toast("Tulis dulu postingannya"); try{ await ins("posts", { author_id: me.id, category: $("#postCat").value, content: t, forum_id: activeForum ? activeForum.id : null }); const y = window.scrollY; renderForum(); window.scrollTo(0, y); }catch(e){ toast("Gagal: " + e.message); } };
   $("#postSearch").oninput = e => { forumSearch = e.target.value; loadPosts(); };
   $("#postSort").onchange = e => { forumSort = e.target.value; loadPosts(); };
   loadStories(); loadPosts();
@@ -577,7 +603,7 @@ async function loadStories(){
   const strip = $("#storyStrip"); if(!strip) return;
   const since = new Date(Date.now() - 24*3600*1000).toISOString();
   let stories = [];
-  try{ stories = await get("stories", "&created_at=gt." + since + "&order=created_at.desc"); }catch(e){}
+  try{ stories = await get("stories", "&created_at=gt." + since + "&order=created_at.desc" + fq()); }catch(e){}
   const groups = {}; stories.forEach(s => { (groups[s.uploader_id] = groups[s.uploader_id] || []).push(s); });
   window._storyViews = await loadViewCounts("story_views");
   let html = ``;
@@ -591,7 +617,7 @@ function storyUpload(){
   <div style="height:10px"></div><input type="file" id="stFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
   <div style="height:8px"></div><input id="stCap" placeholder="Keterangan (boleh kosong)">
   <div style="height:12px"></div><button class="btn" id="stGo">Pasang Story</button>`);
-  $("#stGo").onclick = async () => { const f = $("#stFile").files[0]; if(!f) return toast("Pilih foto/video dulu"); const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ const path = await uploadMedia(f, "stories"); await ins("stories", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#stCap").value.trim() }); closeModal(); loadStories(); toast("Story terpasang 🎉"); }catch(e){ toast("Gagal: " + e.message); } };
+  $("#stGo").onclick = async () => { const f = $("#stFile").files[0]; if(!f) return toast("Pilih foto/video dulu"); const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ const path = await uploadMedia(f, "stories"); await ins("stories", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#stCap").value.trim(), forum_id: activeForum ? activeForum.id : null }); closeModal(); loadStories(); toast("Story terpasang 🎉"); }catch(e){ toast("Gagal: " + e.message); } };
 }
 function viewStories(uid){
   const list = (window._storyGroups || {})[uid] || []; if(!list.length) return;
@@ -621,7 +647,7 @@ async function deleteStory(id){ if(!confirm("Hapus story ini?")) return; try{ aw
 async function loadPosts(){
   const box = $("#postList"); if(!box) return;
   let posts = [], comments = [], likes = [], views = {};
-  try{ posts = await get("posts", "&order=created_at.desc"); comments = await get("comments"); likes = await get("post_likes"); views = await loadViewCounts("post_views"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
+  try{ posts = await get("posts", "&order=created_at.desc" + fq()); comments = await get("comments"); likes = await get("post_likes"); views = await loadViewCounts("post_views"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
   const cc = {}, lc = {}, likedByMe = {};
   comments.forEach(c => cc[c.post_id] = (cc[c.post_id]||0) + 1);
   likes.forEach(l => { lc[l.post_id] = (lc[l.post_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.post_id] = true; });
@@ -691,7 +717,7 @@ let ketuaInfoCache = null;
 async function loadKetuaInfo(slotId, compact){
   const slot = document.getElementById(slotId || "ketuaInfoSlot"); if(!slot) return;
   let info = null;
-  try{ const rows = await get("ketua_info", "&order=created_at.desc&limit=1"); info = rows[0] || null; }catch(e){ info = null; }
+  try{ const rows = await get("ketua_info", "&order=created_at.desc&limit=1" + fq()); info = rows[0] || null; }catch(e){ info = null; }
   ketuaInfoCache = info;
   slot.innerHTML = ketuaInfoHtml(info, compact);
 }
@@ -712,7 +738,7 @@ function editKetuaInfo(){
     const t = $("#kiText").value.trim(); if(!t) return toast("Tulis dulu infonya");
     try{
       if(ketuaInfoCache) await upd("ketua_info", "id=eq." + ketuaInfoCache.id, { text: t, updated_by: me.id });
-      else await ins("ketua_info", { text: t, updated_by: me.id });
+      else await ins("ketua_info", { text: t, updated_by: me.id, forum_id: activeForum ? activeForum.id : null });
       closeModal(); loadKetuaInfo(); toast("Info Ketua tersimpan ✅");
     }catch(e){ toast("Gagal: " + e.message); }
   };
@@ -735,16 +761,81 @@ async function openNotif(){
     }
   }catch(e){}
   try{
-    const rows = await get("ketua_info", "&order=created_at.desc&limit=1");
+    const rows = await get("ketua_info", "&order=created_at.desc&limit=1" + fq());
     if(rows[0]){ ketuaInfoCache = rows[0]; items.push({ icon: "📣", title: "Info dari Ketua", sub: rows[0].text.slice(0, 80), go: "go('forum')" }); }
   }catch(e){}
   try{
-    const posts = await get("posts", "&order=created_at.desc&limit=3");
+    const posts = await get("posts", "&order=created_at.desc&limit=3" + fq());
     posts.forEach(p => { const a = memberById[p.author_id] || { name: "Member" }; items.push({ icon: "📝", title: "Postingan terbaru dari " + a.name, sub: (p.content || "").slice(0, 80), go: "go('forum')" }); });
   }catch(e){}
   const box = $("#notifList"); if(!box) return;
   if(!items.length){ box.innerHTML = `<div style="text-align:center;padding:18px 6px"><b>Belum ada notifikasi.</b><p class="small" style="margin-top:4px">Pesan belum dibaca, pendaftar menunggu, info Ketua, dan postingan terbaru akan muncul di sini.</p></div>`; return; }
   box.innerHTML = items.map(it => `<div class="list-row" style="cursor:pointer" onclick="closeModal();${it.go}"><span style="font-size:20px">${it.icon}</span><div class="grow"><b style="font-size:14px">${esc(it.title)}</b><div class="small">${esc(it.sub)}</div></div><span style="color:var(--muted)">›</span></div>`).join("");
+}
+/* ================= CARI FORUM (v3.0.0, Tugas #30) ================= */
+// Hanya forum yang benar-benar ada di server + jumlah anggota ASLI dari forum_members.
+// Nama & angka di gambar acuan Bos adalah contoh, bukan data.
+async function renderCariForum(){
+  curPage = "cariforum"; curTab = "";
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  const main = $("#mainArea");
+  main.innerHTML = `<div class="row" style="padding:14px 12px 0"><h2 style="margin:0;flex:1">Cari Forum</h2><button class="btn small" onclick="openCreateForum()">＋ Buat</button></div>
+  <div class="card"><div class="searchwrap"><svg class="lic"><use href="#i-search"/></svg><input id="cfSearch" placeholder="Cari nama forum..." value="${esc(window._cfQuery || "")}"></div>
+  <div class="chips" id="cfChips">${["Semua","Warga","Hobi","Usaha"].map(c => `<button onclick="window._cfCat='${c}';renderCariForum()" style="${(window._cfCat || "Semua") === c ? "background:#2FA97C;color:#fff" : ""}">${c}</button>`).join("")}</div></div>
+  <div id="cfList"><p class="small" style="padding:14px">Memuat forum...</p></div>`;
+  await loadForums();
+  window._cfCounts = {};
+  window._cfMine = {};
+  try{ const all = await get("forum_members", "&status=eq.approved"); all.forEach(r => window._cfCounts[r.forum_id] = (window._cfCounts[r.forum_id] || 0) + 1); }catch(e){}
+  try{ const mine = await get("forum_members", "&member_id=eq." + me.id); mine.forEach(r => window._cfMine[r.forum_id] = r.status); }catch(e){}
+  const drawCfList = () => {
+    const box = $("#cfList"); if(!box) return;
+    const q = (window._cfQuery || "").toLowerCase();
+    const cat = window._cfCat || "Semua";
+    const list = forums.filter(f => (!q || f.name.toLowerCase().includes(q)) && (cat === "Semua" || f.category === cat));
+    if(!forums.length){ box.innerHTML = `<div class="card" style="text-align:center;padding:26px"><b>Belum ada forum — buat yang pertama yuk!</b></div>`; return; }
+    if(!list.length){ box.innerHTML = `<div class="card" style="text-align:center;padding:20px"><p class="small">Tidak ada forum yang cocok dengan pencarianmu.</p></div>`; return; }
+    box.innerHTML = list.map(f => {
+      const n = window._cfCounts[f.id] || 0;
+      const st = window._cfMine[f.id];
+      const btn = st === "approved" ? `<button class="btn small" onclick="openForum('${f.id}')">Buka</button>` : st === "pending" ? `<button class="btn small light" disabled>Menunggu Persetujuan</button>` : `<button class="btn small" onclick="joinForum('${f.id}')">Gabung</button>`;
+      const initial = esc((f.name || "?").trim().charAt(0).toUpperCase());
+      return `<div class="card"><div class="row"><div class="avatar" style="background:#2FA97C;font-weight:700">${initial}</div><div class="grow"><b style="font-size:15.5px">${esc(f.name)}</b><div class="small">${n} Anggota${f.category ? " • " + esc(f.category) : ""}</div></div>${btn}</div></div>`;
+    }).join("");
+  };
+  window._drawCfList = drawCfList;
+  drawCfList();
+  const inp = $("#cfSearch");
+  if(inp) inp.oninput = e => { window._cfQuery = e.target.value; drawCfList(); };
+}
+async function openForum(id){
+  const f = forums.find(x => x.id === id); if(!f) return;
+  activeForum = f; forumMemberIds.add(f.id); localStorage.setItem("ftb_forum", f.id);
+  try{ window._forumMembers = await get("forum_members", "&forum_id=eq." + f.id); }catch(e){}
+  await refreshMembers(); renderHeader(); go("forum");
+}
+async function joinForum(id){
+  try{ await ins("forum_members", { forum_id: id, member_id: me.id, status: "pending" }); toast("Permintaan gabung terkirim — menunggu persetujuan Ketua forum 🙏"); renderCariForum(); }catch(e){ toast("Gagal: " + e.message); }
+}
+function openCreateForum(){
+  openModal(`<h2>＋ Buat Forum</h2><div style="height:10px"></div><input id="cfName" placeholder="Nama forum, contoh: Forum Pemuda"><div style="height:8px"></div><select id="cfCatSel"><option>Warga</option><option>Hobi</option><option>Usaha</option></select><div style="height:12px"></div><button class="btn" id="cfCreateBtn">Simpan</button>`, true);
+  $("#cfCreateBtn").onclick = async () => {
+    const name = $("#cfName").value.trim(); const category = $("#cfCatSel").value;
+    if(name.length < 2) return toast("Isi nama forum dulu");
+    try{
+      const created = await ins("forums", { name, category, created_by: me.id });
+      const nf = created[0];
+      await ins("forum_members", { forum_id: nf.id, member_id: me.id, status: "approved" });
+      activeForum = nf; forumMemberIds.add(nf.id); localStorage.setItem("ftb_forum", nf.id);
+      closeModal(); await refreshMembers(); renderHeader(); go("forum"); toast("Forum dibuat — kamu otomatis menjadi Ketua forum ini 👑");
+    }catch(e){ toast("Gagal: " + e.message); }
+  };
+}
+async function approveJoin(id){ try{ await upd("forum_members", "id=eq." + id, { status: "approved" }); renderMember(); toast("Permintaan gabung disetujui ✅"); }catch(e){ toast("Gagal: " + e.message); } }
+async function rejectJoin(id){ try{ await del("forum_members", "id=eq." + id); renderMember(); }catch(e){ toast("Gagal: " + e.message); } }
+function renderStoryPage(){
+  $("#mainArea").innerHTML = `<div class="card storycard"><h2>Story Member</h2><button class="story-make" onclick="storyUpload()"><span class="plus">＋</span>Buat Story Baru</button><p class="small" style="margin-top:8px">Story hanya menampilkan story member forum aktif dan hilang setelah 24 jam.</p><div class="stories" id="storyStrip"></div></div>`;
+  loadStories();
 }
 /* ================= MEMBER ================= */
 function initialsOf(name){ const w = (name || "?").trim().split(/\s+/); if(w.length > 1) return (w[0][0] + w[1][0]).toUpperCase(); return (w[0] || "?").slice(0, 2).toUpperCase(); }
@@ -752,39 +843,51 @@ function mbAvatar(m){ const dot = isOnline(m) ? `<span class="mb-dot"></span>` :
 function mbStatus(m){ if(isOnline(m)) return `<div class="mb-status on">Online</div>`; if(m.last_seen) return `<div class="mb-status">${ago(m.last_seen)}</div>`; return `<div class="mb-status">${esc(roleLabel(m))}</div>`; }
 async function renderMember(){
   const main = $("#mainArea"); await refreshMembers();
-  const votes = await get("votes"); const count = {}; let myVote = null;
+  const votes = await get("votes", fq()); const count = {}; let myVote = null;
   votes.forEach(v => { count[v.candidate_id] = (count[v.candidate_id]||0) + 1; if(v.voter_id === me.id) myVote = v.candidate_id; });
   const tab = window._mbTab || "member";
   const q = window._mbQuery || "";
+  const forumMembers = forumMemberIds.size ? members.filter(m => forumMemberIds.has(m.id)) : members;
+  const ketuaName = (ketuaId && memberById[ketuaId]) ? memberById[ketuaId].name : (activeForum && memberById[activeForum.created_by] ? memberById[activeForum.created_by].name : "Belum ada");
   let pendingHtml = "";
   if(isKetua()){
     const pend = await get("members", "&status=eq.pending&order=created_at.asc");
     if(pend.length) pendingHtml = `<div class="card"><h2>Menunggu Persetujuan (${pend.length})</h2>${ketuaId ? "" : `<p class="small">Belum ada ketua terpilih — sebagai member pertama, kamu bisa menyetujui pendaftar untuk sementara.</p>`}` + pend.map(p => `<div class="list-row">${avatarHtml(p)}<div class="grow"><b>${esc(p.name)}</b><div class="small">${ago(p.created_at)}</div></div><button class="btn small" onclick="approveMember('${p.id}')">Setujui</button><button class="btn small danger" onclick="rejectMember('${p.id}')">Tolak</button></div>`).join("") + `</div>`;
   }
+  if(isKetua() && activeForum){
+    try{
+      const joins = await get("forum_members", "&forum_id=eq." + activeForum.id + "&status=eq.pending&order=created_at.asc");
+      if(joins.length) pendingHtml += `<div class="card"><h2>Permintaan Gabung Forum (${joins.length})</h2>` + joins.map(j => { const jm = memberById[j.member_id] || { name: "Member" }; return `<div class="list-row">${avatarHtml(jm)}<div class="grow"><b>${esc(jm.name)}</b><div class="small">${ago(j.created_at)}</div></div><button class="btn small" onclick="approveJoin('${j.id}')">Setujui</button><button class="btn small danger" onclick="rejectJoin('${j.id}')">Tolak</button></div>`; }).join("") + `</div>`;
+    }catch(e){}
+  }
   main.innerHTML = `
-  <div class="mb-head"><button class="mb-back" onclick="go('forum')" aria-label="Kembali">←</button><h2>Member (${members.length})</h2><div class="mb-tabs"><button class="mb-tab${tab === "member" ? " active" : ""}" onclick="window._mbTab='member';renderMember()">Member</button><button class="mb-tab${tab === "voting" ? " active" : ""}" onclick="window._mbTab='voting';renderMember()">Voting Ketua</button></div></div>
+  <div class="mb-head"><button class="mb-back" onclick="go('forum')" aria-label="Kembali">←</button><h2>Member (${forumMembers.length})</h2><div class="mb-tabs"><button class="mb-tab${tab === "info" ? " active" : ""}" onclick="window._mbTab='info';renderMember()">Info Ketua</button><button class="mb-tab${tab === "member" ? " active" : ""}" onclick="window._mbTab='member';renderMember()">Member</button><button class="mb-tab${tab === "voting" ? " active" : ""}" onclick="window._mbTab='voting';renderMember()">Voting Ketua</button></div></div>
   <div class="card"><div class="row">${avatarHtml(me, "lg")}<div class="grow"><b style="font-size:16px">${esc(me.name)}</b><div class="small">${roleLabel(me)}</div>${me.bio ? `<div style="font-size:13.5px;margin-top:2px">${esc(me.bio)}</div>` : ""}</div><button class="mb-editbtn" onclick="go('profil')">Edit Profil</button></div></div>
   <div id="ketuaInfoSlotMember"></div>
   <div class="mb-search searchwrap"><svg class="lic"><use href="#i-search"/></svg><input id="mbSearch" placeholder="Cari nama member…" value="${esc(q)}"></div>
   <div class="mb-card" id="mbCard"></div>
   ${tab === "member" ? pendingHtml : ""}`;
-  loadKetuaInfo("ketuaInfoSlotMember", true);
+  loadKetuaInfo("ketuaInfoSlotMember", tab !== "info");
   const draw = () => {
     const qq = ($("#mbSearch").value || "").toLowerCase();
     window._mbQuery = $("#mbSearch").value || "";
     const card = $("#mbCard");
+    if(tab === "info"){
+      card.innerHTML = `<div style="padding:14px 14px 6px"><b style="font-size:15px">Ketua forum ini: ${esc(ketuaName)} 👑</b><div class="small" style="margin-top:4px">Pembuat forum menjadi Ketua bila belum ada pemenang voting tunggal. Ketua menyetujui pendaftar dan permintaan gabung forum ini.</div></div>`;
+      return;
+    }
     if(tab === "voting"){
-      const list = members.filter(m => m.name.toLowerCase().includes(qq));
+      const list = forumMembers.filter(m => m.name.toLowerCase().includes(qq));
       card.innerHTML = `<div style="padding:14px 14px 6px"><b style="font-size:15px">Voting Ketua Forum</b><div class="small" style="margin-top:3px">${ketuaId ? "Ketua saat ini: <b style=\"color:var(--text)\">" + esc(memberById[ketuaId]?.name || "") + "</b> 👑" : "Belum ada ketua tunggal (suara tertinggi masih seri atau belum ada suara)."} Tiap member 1 suara, boleh diganti kapan saja.</div></div>` + (list.map(m => `<div class="mb-row tap" onclick="castVote('${m.id}')"><span class="mb-radio${myVote === m.id ? " sel" : ""}"></span>${mbAvatar(m)}<div class="grow"><div class="mb-name">${esc(m.name)} ${ketuaId === m.id ? "👑" : ""}</div><div class="mb-status">${count[m.id] || 0} suara${myVote === m.id ? " • Pilihanmu ✓" : ""}</div></div></div>`).join("") || `<p class="small" style="padding:16px 14px">Tidak ada member cocok.</p>`);
       return;
     }
-    let list = members.filter(m => m.name.toLowerCase().includes(qq));
+    let list = forumMembers.filter(m => m.name.toLowerCase().includes(qq));
     card.innerHTML = list.map(m => `<div class="mb-row">${mbAvatar(m)}<div class="grow"><div class="mb-name">${esc(m.name)} ${ketuaId === m.id ? "👑" : ""}</div>${mbStatus(m)}</div>${m.id === me.id ? `<button class="mb-editbtn" onclick="go('profil')">Edit Profil</button>` : `<button class="mb-chatbtn" onclick="openChat('${m.id}')">Chat</button>`}</div>`).join("") || `<p class="small" style="padding:16px 14px">Tidak ada member cocok.</p>`;
   };
   draw();
   $("#mbSearch").oninput = draw;
 }
-async function castVote(cid){ try{ await del("votes", "voter_id=eq." + me.id); await ins("votes", { voter_id: me.id, candidate_id: cid }); renderMember(); toast("Suara tercatat 🗳️"); }catch(e){ toast("Gagal: " + e.message); } }
+async function castVote(cid){ try{ await del("votes", "voter_id=eq." + me.id); await ins("votes", { voter_id: me.id, candidate_id: cid, forum_id: activeForum ? activeForum.id : null }); renderMember(); toast("Suara tercatat 🗳️"); }catch(e){ toast("Gagal: " + e.message); } }
 async function approveMember(id){ try{ await upd("members", "id=eq." + id, { status: "approved" }); renderMember(); toast("Member disetujui ✅"); }catch(e){ toast("Gagal: " + e.message); } }
 async function rejectMember(id){ if(!confirm("Tolak pendaftar ini?")) return; try{ await upd("members", "id=eq." + id, { status: "rejected" }); renderMember(); }catch(e){ toast("Gagal: " + e.message); } }
 /* ================= PROFIL ================= */
@@ -826,6 +929,7 @@ function renderProfil(){
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>7 Des 2026</b> — Banyak forum: Cari/Buat/Gabung forum + pembuat forum adalah ketua (v3.0.0).</div>
       <div>• <b>7 Des 2026</b> — Layar masuk/daftar baru + Ganti Sandi (v2.9.0).</div>
       <div>• <b>7 Des 2026</b> — Tampilan menu baru + Info dari Ketua + ikon baru (v2.8.0).</div>
       <div>• <b>7 Des 2026</b> — Tampilan Member baru ala acuan Bos: tab Semua/Online/Voting, daftar ringkas satu kartu, avatar inisial + titik online, tombol chat bulat dan Edit Profil.</div>
@@ -895,7 +999,7 @@ async function renderChatList(soft = false){
   try{ msgs = await get("chat_messages", "&or=(sender_id.eq." + me.id + ",receiver_id.eq." + me.id + ")&order=created_at.desc"); }catch(e){}
   const last = {}, unread = {};
   msgs.forEach(m => { const other = m.sender_id === me.id ? m.receiver_id : m.sender_id; if(!last[other]) last[other] = m; if(m.receiver_id === me.id && !m.read_at) unread[other] = (unread[other]||0) + 1; });
-  const others = members.filter(m => m.id !== me.id);
+  const others = members.filter(m => m.id !== me.id && (!forumMemberIds.size || forumMemberIds.has(m.id)));
   others.sort((a,b) => ((last[b.id]?.created_at || "") > (last[a.id]?.created_at || "") ? 1 : -1));
   const box = $("#chatList"); if(!box) return;
   box.innerHTML = `<div style="background:#fff;margin:10px 12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08)">` + others.map(m => { const l = last[m.id]; const tick = l && l.sender_id === me.id ? ticksForMe(l) + " " : ""; return `<div class="chatlist-row" onclick="openChat('${m.id}')">${avatarHtml(m)}<div class="grow"><div class="row"><b style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)}</b>${onlineLabel(m)}<span class="small">${l ? ago(l.created_at) : ""}</span></div><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l ? tick + esc((l.sender_id === me.id ? "Kamu: " : "") + l.content) : "Ketuk untuk mulai chat"}</div></div>${unread[m.id] ? `<span class="badge" style="position:static">${unread[m.id]}</span>` : ""}</div>`; }).join("") + `</div>`;
@@ -915,7 +1019,7 @@ async function renderRoom(){
 async function loadRoom(scroll){
   const box = $("#roomMsgs"); if(!box || curPage !== "chatroom") return;
   let msgs = [];
-  try{ msgs = await get("chat_messages", "&or=(and(sender_id.eq." + me.id + ",receiver_id.eq." + chatWith + "),and(sender_id.eq." + chatWith + ",receiver_id.eq." + me.id + "))&order=created_at.asc"); }catch(e){ return; }
+  try{ msgs = await get("chat_messages", "&or=(and(sender_id.eq." + me.id + ",receiver_id.eq." + chatWith + "),and(sender_id.eq." + chatWith + ",receiver_id.eq." + me.id + "))&order=created_at.asc" + fq()); }catch(e){ return; }
   const sig = msgs.map(m => m.id + ":" + (m.read_at || "")).join("|");
   if(sig !== window._roomSig){
     window._roomSig = sig;
@@ -927,7 +1031,7 @@ async function loadRoom(scroll){
   const unreads = msgs.filter(m => m.receiver_id === me.id && !m.read_at);
   for(const u of unreads){ try{ await upd("chat_messages", "id=eq." + u.id, { read_at: new Date().toISOString() }); }catch(e){} }
 }
-async function sendRoomMsg(){ const inp = $("#roomInput"); const t = inp.value.trim(); if(!t) return; inp.value = ""; try{ await ins("chat_messages", { sender_id: me.id, receiver_id: chatWith, content: t }); loadRoom(true); }catch(e){ toast("Gagal kirim: " + e.message); } }
+async function sendRoomMsg(){ const inp = $("#roomInput"); const t = inp.value.trim(); if(!t) return; inp.value = ""; try{ await ins("chat_messages", { sender_id: me.id, receiver_id: chatWith, content: t, forum_id: activeForum ? activeForum.id : null }); loadRoom(true); }catch(e){ toast("Gagal kirim: " + e.message); } }
 /* ================= GALERI ================= */
 async function renderGaleri(){
   $("#mainArea").innerHTML = backBar("Galeri Momen") + `
@@ -935,9 +1039,9 @@ async function renderGaleri(){
   <div style="height:8px"></div><input id="galCap" placeholder="Keterangan momen...">
   <div style="height:8px"></div><label class="btn" style="display:block;text-align:center;padding:12px"><svg class="lic"><use href="#i-upload"/></svg> Pilih Foto / Video<input type="file" id="galFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" class="hidden"></label></div>
   <div class="gal" id="galGrid"></div>`;
-  $("#galFile").onchange = async e => { const f = e.target.files[0]; if(!f) return; const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ toast("Mengunggah..."); const path = await uploadMedia(f, "gallery"); await ins("gallery_moments", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#galCap").value.trim() }); renderGaleri(); toast("Momen terunggah 🎉"); }catch(err){ toast("Gagal: " + err.message); } };
+  $("#galFile").onchange = async e => { const f = e.target.files[0]; if(!f) return; const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ toast("Mengunggah..."); const path = await uploadMedia(f, "gallery"); await ins("gallery_moments", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#galCap").value.trim(), forum_id: activeForum ? activeForum.id : null }); renderGaleri(); toast("Momen terunggah 🎉"); }catch(err){ toast("Gagal: " + err.message); } };
   let moments = [], likes = [], vc = {};
-  try{ moments = await get("gallery_moments", "&order=created_at.desc"); likes = await get("gallery_likes"); vc = await loadViewCounts("gallery_views"); }catch(e){}
+  try{ moments = await get("gallery_moments", "&order=created_at.desc" + fq()); likes = await get("gallery_likes"); vc = await loadViewCounts("gallery_views"); }catch(e){}
   const lc = {}, likedByMe = {}; likes.forEach(l => { lc[l.moment_id] = (lc[l.moment_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.moment_id] = true; });
   window._moments = moments; window._galLikes = lc; window._galLiked = likedByMe; window._galViews = vc;
   $("#galGrid").innerHTML = moments.map(mo => `<div class="cell" onclick="viewMoment('${mo.id}')">${mo.media_type === "video" ? `<video src="${mediaUrl(mo.media_path)}" muted preload="metadata"></video><span class="vtag">▶ Video</span>` : `<img src="${mediaUrl(mo.media_path)}" loading="lazy" alt="">`}<span class="eyetag"><svg class="lic"><use href="#i-eye"/></svg> ${vc[mo.id]||0}</span></div>`).join("") || `<p class="small" style="padding:14px">Belum ada momen. Unggah yang pertama yuk</p>`;
@@ -962,7 +1066,7 @@ async function deleteMoment(id){ if(!confirm("Hapus momen ini?")) return; try{ a
 let wheelAngle = 0, spinning = false;
 async function renderArisan(){
   let parts = [], winners = [];
-  try{ parts = await get("arisan_participants", "&order=created_at.asc"); winners = await get("arisan_winners", "&order=won_at.desc"); }catch(e){}
+  try{ parts = await get("arisan_participants", "&order=created_at.asc" + fq()); winners = await get("arisan_winners", "&order=won_at.desc"); }catch(e){}
   window._parts = parts;
   $("#mainArea").innerHTML = backBar("Arisan") + `
   <div class="card wheel-wrap"><h2><svg class="lic"><use href="#i-wheel"/></svg> Roda Arisan</h2>
@@ -979,8 +1083,8 @@ async function renderArisan(){
   const drawList = (q="") => { $("#arList").innerHTML = parts.map((p,i) => ({ p, i })).filter(x => x.p.name.toLowerCase().includes(q.toLowerCase())).map(x => `<div class="list-row"><span class="cat">${x.i + 1}</span><div class="grow"><b>${esc(x.p.name)}</b></div><button class="btn small light" onclick="editParticipant('${x.p.id}', '${esc(x.p.name)}')">Ubah</button><button class="btn small danger" onclick="delParticipant('${x.p.id}')">Hapus</button></div>`).join("") || `<p class="small">Tidak ada nama cocok.</p>`; };
   drawList();
   $("#arSearch").oninput = e => drawList(e.target.value);
-  $("#arAdd").onclick = async () => { const n = $("#arName").value.trim(); if(!n) return; if(parts.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast("Nama sudah ada"); try{ await ins("arisan_participants", { name: n }); renderArisan(); }catch(e){ toast("Gagal: " + e.message); } };
-  $("#arBulkBtn").onclick = async () => { const names = $("#arBulk").value.split(/[\n,]/).map(s => s.trim()).filter(Boolean); if(!names.length) return; const have = new Set(parts.map(p => p.name.toLowerCase())); let added = 0, skipped = 0; for(const n of names){ if(have.has(n.toLowerCase())){ skipped++; continue; } try{ await ins("arisan_participants", { name: n }); have.add(n.toLowerCase()); added++; }catch(e){ skipped++; } } toast(`Ditambahkan ${added}, dilewati ${skipped} (duplikat)`); renderArisan(); };
+  $("#arAdd").onclick = async () => { const n = $("#arName").value.trim(); if(!n) return; if(parts.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast("Nama sudah ada"); try{ await ins("arisan_participants", { name: n, forum_id: activeForum ? activeForum.id : null }); renderArisan(); }catch(e){ toast("Gagal: " + e.message); } };
+  $("#arBulkBtn").onclick = async () => { const names = $("#arBulk").value.split(/[\n,]/).map(s => s.trim()).filter(Boolean); if(!names.length) return; const have = new Set(parts.map(p => p.name.toLowerCase())); let added = 0, skipped = 0; for(const n of names){ if(have.has(n.toLowerCase())){ skipped++; continue; } try{ await ins("arisan_participants", { name: n, forum_id: activeForum ? activeForum.id : null }); have.add(n.toLowerCase()); added++; }catch(e){ skipped++; } } toast(`Ditambahkan ${added}, dilewati ${skipped} (duplikat)`); renderArisan(); };
   if(parts.length >= 2){ drawWheel(parts); $("#btnSpin").onclick = () => spinWheel(parts); }
 }
 function drawWheel(parts){
@@ -1005,7 +1109,7 @@ async function delParticipant(id){ if(!confirm("Hapus peserta ini?")) return; tr
 /* ================= TABUNGAN ================= */
 async function renderTabungan(){
   let goals = [], deps = [];
-  try{ goals = await get("tabungan_goals", "&order=created_at.desc"); deps = await get("tabungan_deposits", "&order=created_at.asc"); }catch(e){}
+  try{ goals = await get("tabungan_goals", "&order=created_at.desc" + fq()); deps = await get("tabungan_deposits", "&order=created_at.asc"); }catch(e){}
   const sum = {}; deps.forEach(d => sum[d.goal_id] = (sum[d.goal_id]||0) + Number(d.amount));
   const totSaved = goals.reduce((a,g) => a + (sum[g.id]||0), 0), totTarget = goals.reduce((a,g) => a + Number(g.target_amount), 0), reached = goals.filter(g => (sum[g.id]||0) >= Number(g.target_amount)).length;
   const pct = totTarget ? Math.min(100, Math.round(totSaved/totTarget*100)) : 0;
@@ -1032,7 +1136,7 @@ async function renderTabungan(){
   </div>`; }).join("") || `<div class="card" style="text-align:center">Belum ada target tabungan. Buat yang pertama yuk</div>`}
   </div>`;
   $("#tgToggle").onclick = () => $("#tgForm").classList.toggle("hidden");
-  $("#tgCreate").onclick = async () => { const item = $("#tgItem").value.trim(), price = parseInt($("#tgPrice").value, 10); if(!item || !price || price <= 0) return toast("Isi nama barang dan harga yang benar"); try{ await ins("tabungan_goals", { owner_id: me.id, item_name: item, target_amount: price }); renderTabungan(); }catch(e){ toast("Gagal: " + e.message); } };
+  $("#tgCreate").onclick = async () => { const item = $("#tgItem").value.trim(), price = parseInt($("#tgPrice").value, 10); if(!item || !price || price <= 0) return toast("Isi nama barang dan harga yang benar"); try{ await ins("tabungan_goals", { owner_id: me.id, item_name: item, target_amount: price, forum_id: activeForum ? activeForum.id : null }); renderTabungan(); }catch(e){ toast("Gagal: " + e.message); } };
 }
 async function quickDeposit(gid, amt){ try{ await ins("tabungan_deposits", { goal_id: gid, amount: amt }); renderTabungan(); toast("Setoran tercatat 💰"); }catch(e){ toast("Gagal: " + e.message); } }
 async function customDeposit(gid){ const v = parseInt($("#dep-" + gid).value, 10); if(!v || v <= 0) return toast("Isi jumlah setoran dulu"); quickDeposit(gid, v); }
