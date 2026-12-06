@@ -71,6 +71,7 @@ nav button .ic{display:block;font-size:21px;margin-bottom:2px}
 .gal .cell{aspect-ratio:1;background:#ddd;position:relative;cursor:pointer}
 .gal .cell img,.gal .cell video{width:100%;height:100%;object-fit:cover;display:block}
 .gal .vtag{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:1px 6px;border-radius:8px}
+.gal .eyetag{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:1px 7px;border-radius:20px}
 .progress{height:9px;background:#e3e3e3;border-radius:6px;overflow:hidden;margin:6px 0}
 .progress i{display:block;height:100%;background:var(--light)}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
@@ -130,11 +131,12 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
       <input id="rgPass" type="password" placeholder="Buat kata sandi (min. 6 huruf)" autocomplete="new-password"><div style="height:12px"></div>
       <button class="btn" id="btnReg">Daftar &amp; Minta Kode OTP</button>
       <div id="otpArea" class="hidden">
-        <div class="otpbox">
+        <div class="otpbox" id="otpBoxWrap">
           <div class="small">Kode OTP kamu (berlaku 10 menit):</div>
           <div class="code" id="otpShown">------</div>
-          <div class="small">Catatan jujur: kode ini ditampilkan di layar karena forum belum punya layanan pengirim SMS/email. Masukkan kode yang sama di bawah ini untuk menyelesaikan pendaftaran.</div>
+          <div class="small" id="otpNote">Catatan jujur: kode ini ditampilkan di layar karena forum belum punya layanan pengirim SMS/email. Masukkan kode yang sama di bawah ini untuk menyelesaikan pendaftaran.</div>
         </div>
+        <div id="otpSentNote" class="hidden" style="background:#e8f5e9;border:1.5px solid #66bb6a;border-radius:12px;padding:14px;text-align:center;margin:10px 0;font-size:13.5px">✉️ Kode OTP dikirim ke emailmu — cek kotak masuk (dan folder spam). Kode berlaku 10 menit, lalu masukkan di bawah ini.</div>
         <input id="rgOtp" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 angka kode OTP"><div style="height:10px"></div>
         <button class="btn" id="btnOtp">Selesaikan Pendaftaran</button>
       </div>
@@ -169,7 +171,7 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -216,6 +218,27 @@ const get = (t, q="") => api(t + "?select=*" + q);
 async function ins(t, body){ return api(t, { method:"POST", headers:{...H, "Prefer":"return=representation"}, body: JSON.stringify(body) }); }
 async function upd(t, q, body){ return api(t + "?" + q, { method:"PATCH", headers:{...H, "Prefer":"return=representation"}, body: JSON.stringify(body) }); }
 async function del(t, q){ return api(t + "?" + q, { method:"DELETE" }); }
+/* ================= PELACAK PENONTON (story / galeri / postingan) ================= */
+async function loadViewCounts(table){ try{ const rows = await api(table + "?select=item_id,member_id"); const c = {}; rows.forEach(r => c[r.item_id] = (c[r.item_id]||0) + 1); return c; }catch(e){ return {}; } }
+async function recordView(table, itemId){
+  if(!me || !itemId) return false;
+  const k = table + ":" + itemId;
+  window._viewedSet = window._viewedSet || new Set();
+  if(window._viewedSet.has(k)) return false;
+  window._viewedSet.add(k);
+  try{
+    const ex = await get(table, "&item_id=eq." + itemId + "&member_id=eq." + me.id + "&select=id");
+    if(ex.length) return false;
+    await ins(table, { item_id: itemId, member_id: me.id });
+    return true;
+  }catch(e){ return false; }
+}
+async function showViewers(table, itemId, title){
+  let rows = [];
+  try{ rows = await get(table, "&item_id=eq." + itemId + "&order=viewed_at.asc"); }catch(e){ return toast("Gagal memuat: " + e.message); }
+  const items = rows.map(r => ({ m: memberById[r.member_id], at: r.viewed_at })).filter(x => x.m);
+  openModal(`<h2>👁️ ${esc(title)}</h2><p class="small">${rows.length} orang sudah melihat</p>` + (items.length ? items.map(x => `<div class="list-row">${avatarHtml(x.m)}<div class="grow"><b>${esc(x.m.name)}</b><div class="small">dilihat ${ago(x.at)}</div></div></div>`).join("") : `<p class="small">Belum ada yang melihat.</p>`), true);
+}
 async function uploadMedia(file, folder){ const ext = (file.name.split(".").pop() || "bin").toLowerCase(); const path = folder + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,9) + "." + ext; const r = await fetch(SB_URL + "/storage/v1/object/media/" + path, { method:"POST", headers:{ "apikey": SB_KEY, "Authorization":"Bearer " + SB_KEY, "Content-Type": file.type || "application/octet-stream", "x-upsert":"true" }, body: file }); if(!r.ok) throw new Error("Gagal mengunggah file"); return path; }
 const mediaUrl = p => p ? (SB_URL + "/storage/v1/object/public/media/" + p) : "";
 function avatarHtml(m, cls=""){ if(!m) return `<div class="avatar ${cls}">?</div>`; if(m.photo_path) return `<div class="avatar ${cls}"><img src="${mediaUrl(m.photo_path)}" alt=""></div>`; return `<div class="avatar ${cls}" style="background:${esc(m.avatar_color||"#999")}">${esc(m.avatar_emoji||"😊")}</div>`; }
@@ -238,6 +261,11 @@ function roleLabel(m){ return ketuaId === m.id ? "👑 Ketua Forum" : "Anggota";
 let pendingReg = null;
 $("#tabLogin").onclick = () => { $("#loginForm").classList.remove("hidden"); $("#regForm").classList.add("hidden"); $("#tabLogin").classList.remove("light"); $("#tabReg").classList.add("light"); };
 $("#tabReg").onclick = () => { $("#regForm").classList.remove("hidden"); $("#loginForm").classList.add("hidden"); $("#tabReg").classList.remove("light"); $("#tabLogin").classList.add("light"); };
+async function requestEmailOtp(contact){
+  const r = await fetch(SB_URL + "/functions/v1/send-otp", { method:"POST", headers:{ "apikey": SB_KEY, "Authorization":"Bearer " + SB_KEY, "Content-Type":"application/json" }, body: JSON.stringify({ contact }) });
+  if(!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
 $("#btnReg").onclick = async () => {
   const name = $("#rgName").value.trim(), contact = normContact($("#rgContact").value), pass = $("#rgPass").value;
   if(name.length < 2) return toast("Isi nama dulu ya");
@@ -246,10 +274,33 @@ $("#btnReg").onclick = async () => {
   try{
     const dup = await get("members", "&contact=eq." + encodeURIComponent(contact));
     if(dup.length) return toast("Email/HP ini sudah terdaftar. Coba Masuk saja.");
+    const passHash = await sha(pass + contact);
+    if(contact.includes("@")){
+      try{
+        const res = await requestEmailOtp(contact);
+        pendingReg = { name, contact, passHash };
+        $("#otpArea").classList.remove("hidden");
+        if(res && res.sent){
+          $("#otpBoxWrap").classList.add("hidden"); $("#otpSentNote").classList.remove("hidden");
+          toast("Kode OTP dikirim ke emailmu ✉️");
+          return;
+        }
+        if(res && res.code){
+          $("#otpBoxWrap").classList.remove("hidden"); $("#otpSentNote").classList.add("hidden");
+          $("#otpShown").textContent = res.code;
+          $("#otpNote").textContent = "Pengiriman email gagal, jadi kode ditampilkan di sini (jujur: layanan email belum aktif). Masukkan kode di bawah ini.";
+          toast("Email gagal terkirim — kode ditampilkan di layar");
+          return;
+        }
+        throw new Error("no-code");
+      }catch(e){ /* Edge Function belum siap — jatuh ke cara lama di bawah */ }
+    }
     const code = String(Math.floor(100000 + Math.random()*900000));
     await ins("otp_codes", { contact, code_hash: await sha(code + contact), expires_at: new Date(Date.now() + 10*60000).toISOString() });
-    pendingReg = { name, contact, passHash: await sha(pass + contact) };
+    pendingReg = { name, contact, passHash };
+    $("#otpBoxWrap").classList.remove("hidden"); $("#otpSentNote").classList.add("hidden");
     $("#otpShown").textContent = code;
+    $("#otpNote").textContent = contact.includes("@") ? "Layanan email belum aktif, jadi kode ditampilkan di sini. Masukkan kode di bawah ini." : "Catatan jujur: kode ini ditampilkan di layar karena forum belum punya layanan pengirim SMS/email. Masukkan kode yang sama di bawah ini untuk menyelesaikan pendaftaran.";
     $("#otpArea").classList.remove("hidden");
     toast("Kode OTP dibuat — lihat kotak kuning");
   }catch(e){ toast("Gagal: " + e.message); }
@@ -375,6 +426,7 @@ async function loadStories(){
   let stories = [];
   try{ stories = await get("stories", "&created_at=gt." + since + "&order=created_at.desc"); }catch(e){}
   const groups = {}; stories.forEach(s => { (groups[s.uploader_id] = groups[s.uploader_id] || []).push(s); });
+  window._storyViews = await loadViewCounts("story_views");
   let html = `<button class="story" onclick="storyUpload()"><div class="ring mine">${avatarHtml(me)}</div><span>Story Kamu ＋</span></button>`;
   for(const uid in groups){ if(uid === me.id) continue; const m = memberById[uid]; if(!m) continue; html += `<button class="story" onclick="viewStories('${uid}')"><div class="ring">${avatarHtml(m)}</div><span>${esc(m.name.split(" ")[0])}</span></button>`; }
   if(groups[me.id]) html += `<button class="story" onclick="viewStories('${me.id}')"><div class="ring">${avatarHtml(me)}</div><span>Story Kamu</span></button>`;
@@ -400,6 +452,7 @@ function viewStories(uid){
       <div class="vbar"><i style="width:${((idx+1)/list.length)*100}%"></i></div>
       ${s.media_type === "video" ? `<video src="${mediaUrl(s.media_path)}" autoplay controls playsinline></video>` : `<img src="${mediaUrl(s.media_path)}" alt="">`}
       ${s.caption ? `<div style="color:#fff;text-align:center;padding:10px">${esc(s.caption)}</div>` : ""}
+      <div class="row" style="padding:8px"><span id="svViews" class="small" style="color:#fff;flex:1">👁 ${window._storyViews[s.id]||0} dilihat</span>${(uid === me.id || isKetua()) ? `<button class="btn small light" onclick="showViewers('story_views','${s.id}','Penonton Story')">Lihat siapa saja</button>` : ""}</div>
       <div class="row" style="padding:8px"><button class="btn small light" id="svPrev" style="flex:1">← Sebelumnya</button><button class="btn small light" id="svNext" style="flex:1">Berikutnya →</button></div>
     </div>`;
     if(window._storyTimer) clearTimeout(window._storyTimer);
@@ -407,14 +460,15 @@ function viewStories(uid){
     const v = $("#viewerRoot video"); if(v) v.onended = () => { if(idx < list.length - 1){ idx++; show(); } else closeViewer(); };
     $("#svPrev").onclick = () => { if(idx > 0){ idx--; show(); } };
     $("#svNext").onclick = () => { if(idx < list.length - 1){ idx++; show(); } else closeViewer(); };
+    if(uid !== me.id){ recordView("story_views", s.id).then(ok => { if(ok){ window._storyViews[s.id] = (window._storyViews[s.id]||0)+1; const el = $("#svViews"); if(el) el.textContent = "👁 " + window._storyViews[s.id] + " dilihat"; } }); }
   };
   show();
 }
 async function deleteStory(id){ if(!confirm("Hapus story ini?")) return; try{ await del("stories", "id=eq." + id); closeViewer(); loadStories(); }catch(e){ toast("Gagal: " + e.message); } }
 async function loadPosts(){
   const box = $("#postList"); if(!box) return;
-  let posts = [], comments = [], likes = [];
-  try{ posts = await get("posts", "&order=created_at.desc"); comments = await get("comments"); likes = await get("post_likes"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
+  let posts = [], comments = [], likes = [], views = {};
+  try{ posts = await get("posts", "&order=created_at.desc"); comments = await get("comments"); likes = await get("post_likes"); views = await loadViewCounts("post_views"); }catch(e){ box.innerHTML = `<div class="card">Gagal memuat: ${esc(e.message)}</div>`; return; }
   const cc = {}, lc = {}, likedByMe = {};
   comments.forEach(c => cc[c.post_id] = (cc[c.post_id]||0) + 1);
   likes.forEach(l => { lc[l.post_id] = (lc[l.post_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.post_id] = true; });
@@ -429,12 +483,14 @@ async function loadPosts(){
     <div class="actions">
       <button class="${likedByMe[p.id]?"liked":""}" onclick="toggleLike('${p.id}', ${likedByMe[p.id]})">❤️ ${lc[p.id]||0} Suka</button>
       <button onclick="toggleComments('${p.id}')">💬 ${cc[p.id]||0} Komentar</button>
+      ${(p.author_id === me.id || isKetua()) ? `<button id="pv-${p.id}" onclick="showViewers('post_views','${p.id}','Pembaca Postingan')">👁 ${views[p.id]||0} Dilihat</button>` : `<span id="pv-${p.id}" class="small" style="align-self:center">👁 ${views[p.id]||0} Dilihat</span>`}
       ${p.author_id === me.id ? `<button onclick="editPost('${p.id}')">✏️ Ubah</button><button onclick="deletePost('${p.id}')">🗑️ Hapus</button>` : ""}
       ${(isKetua() && p.author_id !== me.id) ? `<button onclick="deletePost('${p.id}')">🗑️ Hapus (Ketua)</button>` : ""}
     </div>
     <div id="cbox-${p.id}" class="hidden"></div>
   </div>`; }).join("");
   window._comments = comments;
+  list.forEach(p => { if(p.author_id !== me.id) recordView("post_views", p.id).then(ok => { if(ok){ const el = $("#pv-" + p.id); if(el) el.textContent = "👁 " + ((views[p.id]||0)+1) + " Dilihat"; } }); });
 }
 async function toggleLike(pid, liked){ try{ if(liked) await del("post_likes", "post_id=eq." + pid + "&member_id=eq." + me.id); else await ins("post_likes", { post_id: pid, member_id: me.id }); loadPosts(); }catch(e){ toast("Gagal: " + e.message); } }
 function editPost(pid){
@@ -595,11 +651,11 @@ async function renderGaleri(){
   <div style="height:8px"></div><label class="btn" style="display:block;text-align:center;padding:12px">📤 Pilih Foto / Video<input type="file" id="galFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" class="hidden"></label></div>
   <div class="gal" id="galGrid"></div>`;
   $("#galFile").onchange = async e => { const f = e.target.files[0]; if(!f) return; const isVid = f.type.startsWith("video"); if(isVid && f.size > 10*1024*1024) return toast("Video maks 10 MB"); if(!isVid && f.size > 4*1024*1024) return toast("Foto maks 4 MB"); try{ toast("Mengunggah..."); const path = await uploadMedia(f, "gallery"); await ins("gallery_moments", { uploader_id: me.id, media_type: isVid ? "video" : "photo", media_path: path, caption: $("#galCap").value.trim() }); renderGaleri(); toast("Momen terunggah 🎉"); }catch(err){ toast("Gagal: " + err.message); } };
-  let moments = [], likes = [];
-  try{ moments = await get("gallery_moments", "&order=created_at.desc"); likes = await get("gallery_likes"); }catch(e){}
+  let moments = [], likes = [], vc = {};
+  try{ moments = await get("gallery_moments", "&order=created_at.desc"); likes = await get("gallery_likes"); vc = await loadViewCounts("gallery_views"); }catch(e){}
   const lc = {}, likedByMe = {}; likes.forEach(l => { lc[l.moment_id] = (lc[l.moment_id]||0) + 1; if(l.member_id === me.id) likedByMe[l.moment_id] = true; });
-  window._moments = moments; window._galLikes = lc; window._galLiked = likedByMe;
-  $("#galGrid").innerHTML = moments.map(mo => `<div class="cell" onclick="viewMoment('${mo.id}')">${mo.media_type === "video" ? `<video src="${mediaUrl(mo.media_path)}" muted preload="metadata"></video><span class="vtag">▶ Video</span>` : `<img src="${mediaUrl(mo.media_path)}" loading="lazy" alt="">`}</div>`).join("") || `<p class="small" style="padding:14px">Belum ada momen. Unggah yang pertama yuk 📸</p>`;
+  window._moments = moments; window._galLikes = lc; window._galLiked = likedByMe; window._galViews = vc;
+  $("#galGrid").innerHTML = moments.map(mo => `<div class="cell" onclick="viewMoment('${mo.id}')">${mo.media_type === "video" ? `<video src="${mediaUrl(mo.media_path)}" muted preload="metadata"></video><span class="vtag">▶ Video</span>` : `<img src="${mediaUrl(mo.media_path)}" loading="lazy" alt="">`}<span class="eyetag">👁 ${vc[mo.id]||0}</span></div>`).join("") || `<p class="small" style="padding:14px">Belum ada momen. Unggah yang pertama yuk 📸</p>`;
 }
 function viewMoment(id){
   const mo = (window._moments || []).find(x => x.id === id); if(!mo) return;
@@ -608,10 +664,12 @@ function viewMoment(id){
   <div style="height:10px"></div>
   ${mo.media_type === "video" ? `<video src="${mediaUrl(mo.media_path)}" controls playsinline style="width:100%;border-radius:10px"></video>` : `<img src="${mediaUrl(mo.media_path)}" style="width:100%;border-radius:10px" alt="">`}
   ${mo.caption ? `<p style="margin-top:9px">${esc(mo.caption)}</p>` : ""}
+  <div class="row" style="margin-top:10px"><span id="mvViews" class="small">👁 ${window._galViews[id]||0} dilihat</span>${(mo.uploader_id === me.id || isKetua()) ? `<button class="btn small light" onclick="showViewers('gallery_views','${id}','Penonton Momen')">Lihat siapa saja</button>` : ""}</div>
   <div style="height:10px"></div>
   <div class="row"><button class="btn small ${liked ? "danger" : "light"}" onclick="toggleGalLike('${id}', ${liked})">❤️ ${window._galLikes[id] || 0} Suka</button>
   ${mo.uploader_id === me.id ? `<button class="btn small danger" onclick="deleteMoment('${id}')">🗑️ Hapus</button>` : ""}
   <button class="btn small light" style="flex:1" onclick="closeModal()">Tutup</button></div>`, true);
+  if(mo.uploader_id !== me.id){ recordView("gallery_views", id).then(ok => { if(ok){ window._galViews[id] = (window._galViews[id]||0)+1; const el = $("#mvViews"); if(el) el.textContent = "👁 " + window._galViews[id] + " dilihat"; } }); }
 }
 async function toggleGalLike(id, liked){ try{ if(liked) await del("gallery_likes", "moment_id=eq." + id + "&member_id=eq." + me.id); else await ins("gallery_likes", { moment_id: id, member_id: me.id }); closeModal(); renderGaleri(); }catch(e){ toast("Gagal: " + e.message); } }
 async function deleteMoment(id){ if(!confirm("Hapus momen ini?")) return; try{ await del("gallery_moments", "id=eq." + id); closeModal(); renderGaleri(); }catch(e){ toast("Gagal: " + e.message); } }
