@@ -164,18 +164,18 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .mb-radio.sel::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--green2)}
 #authView{background:#fff;min-height:100vh}
 .auth-input{border:1px solid #2FA97C;border-radius:12px;padding:13px 14px;background:#fff}
-.btn.solid{background:var(--green);box-shadow:none}.btn.outline{background:#fff;color:var(--green);border:1.5px solid var(--green2);box-shadow:none}
+.btn.solid{background:var(--green);box-shadow:none}
+  .btn.outline{background:#fff;color:var(--green);border:1.5px solid var(--green2);box-shadow:none}
 svg.lic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
-h2 svg.lic{color:var(--green2)}.actions svg.lic{width:15px;height:15px;vertical-align:-2px}
-
+h2 svg.lic{color:var(--green2)}
+  .actions svg.lic{width:15px;height:15px;vertical-align:-2px}
+.ld-ring{width:52px;height:52px;border-radius:50%;border:4px solid #DFF0E7;border-top-color:#2FA97C;animation:ldspin .8s linear infinite}
 @keyframes ldspin{to{transform:rotate(360deg)}}
-
 </style>
 </head>
 <body>
 <div id="updateBanner" class="hidden" onclick="applyUpdate()" style="position:fixed;top:0;left:0;right:0;z-index:999;background:#0E7A5C;color:#fff;text-align:center;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)">⬆ Versi baru tersedia — ketuk untuk memuat ulang</div>
-<di id="globalLoader" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(255,255,255,.75);flex-direction:column;align-items:center;justify-content:center;gap:14px">
-
+<div id="globalLoader" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(255,255,255,.75);flex-direction:column;align-items:center;justify-content:center;gap:14px">
   <div class="ld-ring"></div>
   <div style="font-size:14px;font-weight:700;color:#0E7A5C">Memuat…</div>
 </div>
