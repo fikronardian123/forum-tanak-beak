@@ -186,8 +186,8 @@ h2 svg.lic{color:var(--green2)}
     <div style="text-align:right;margin-top:8px"><button id="btnForgot" style="background:none;color:var(--green);font-size:13.5px;font-weight:600;padding:4px 0">Lupa sandi?</button></div>
     <div style="height:18px"></div>
     <button class="btn solid" id="btnLogin">Masuk</button>
+    <p style="text-align:center;font-size:14px;margin-top:18px">Belum punya akun? <button id="linkToReg" style="background:none;color:var(--green);font-weight:700;font-size:14px;padding:0">Daftar</button></p>
     <div style="flex:1"></div>
-    <p style="text-align:center;font-size:14px">Belum punya akun? <button id="linkToReg" style="background:none;color:var(--green);font-weight:700;font-size:14px;padding:0">Daftar</button></p>
   </div>
   <div id="resetForm" class="hidden" style="background:#fff;padding:26px 22px;min-height:calc(100vh - 52px)">
     <p class="small" style="margin-bottom:14px">Reset kata sandi pakai kode OTP yang dikirim ke emailmu. Kode hanya lewat email, tidak pernah tampil di layar.</p>
@@ -226,9 +226,9 @@ h2 svg.lic{color:var(--green2)}
         <button class="btn solid" id="btnOtp">Selesaikan Pendaftaran</button>
       </div>
     </div>
+    <p style="text-align:center;font-size:14px;margin-top:18px">Sudah punya akun? <button id="linkToLogin" style="background:none;color:var(--green);font-weight:700;font-size:14px;padding:0">Masuk</button></p>
+    <p class="small" style="text-align:center;margin-top:10px">Pendaftar baru perlu persetujuan Ketua Forum sebelum bisa masuk (kecuali masa pemilihan ketua pertama).</p>
     <div style="flex:1"></div>
-    <p class="small" style="text-align:center;margin-bottom:10px">Pendaftar baru perlu persetujuan Ketua Forum sebelum bisa masuk (kecuali masa pemilihan ketua pertama).</p>
-    <p style="text-align:center;font-size:14px">Sudah punya akun? <button id="linkToLogin" style="background:none;color:var(--green);font-weight:700;font-size:14px;padding:0">Masuk</button></p>
   </div>
 </div>
 
@@ -260,7 +260,7 @@ h2 svg.lic{color:var(--green2)}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.11.0";
+const APP_VERSION = "2.12.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -939,6 +939,7 @@ function renderProfil(){
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+      <div>• <b>7 Des 2026</b> — Perbaikan: tautan Daftar kini tampil tepat di bawah tombol Masuk (sebelumnya terdorong ke bawah layar sampai tidak terlihat) (v2.12.0).</div>
       <div>• <b>7 Des 2026</b> — Halaman Forum disamakan dengan acuan + perbaikan foto profil dan umpan (v2.11.0).</div>
       <div>• <b>7 Des 2026</b> — Penyelarasan tampilan final sesuai acuan (v2.10.0). Penomoran kembali ke seri 2 sesuai permintaan Bos.</div>
       <div>• <b>7 Des 2026</b> — Perbaikan: pembaruan aplikasi langsung tampil (v3.0.1).</div>
