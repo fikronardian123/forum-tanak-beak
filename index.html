@@ -164,21 +164,18 @@ select.cat-sel{width:auto;padding:7px 9px;font-size:13.5px}
 .mb-radio.sel::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--green2)}
 #authView{background:#fff;min-height:100vh}
 .auth-input{border:1px solid #2FA97C;border-radius:12px;padding:13px 14px;background:#fff}
-.btn.solid{background:var(--green);box-shadow:none}
-.btn.outline{background:#fff;color:var(--green);border:1.5px solid var(--green2);box-shadow:none}
+.btn.solid{background:var(--green);box-shadow:none}.btn.outline{background:#fff;color:var(--green);border:1.5px solid var(--green2);box-shadow:none}
 svg.lic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
-h2 svg.lic{color:var(--green2)}
-.actions svg.lic{width:15px;height:15px;vertical-align:-2px}
-.ld-ring{width:38px;height:38px;border-radius:50%;border:4px solid #CDEBDD;border-top-color:#0E7A5C;animation:ldspin .8s linear infinite}
-.ld-logo{animation:ldpulse 1.1s ease-in-out infinite}
+h2 svg.lic{color:var(--green2)}.actions svg.lic{width:15px;height:15px;vertical-align:-2px}
+
 @keyframes ldspin{to{transform:rotate(360deg)}}
-@keyframes ldpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
 </style>
 </head>
 <body>
 <div id="updateBanner" class="hidden" onclick="applyUpdate()" style="position:fixed;top:0;left:0;right:0;z-index:999;background:#0E7A5C;color:#fff;text-align:center;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)">⬆ Versi baru tersedia — ketuk untuk memuat ulang</div>
-<div id="globalLoader" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(255,255,255,.75);flex-direction:column;align-items:center;justify-content:center;gap:14px">
-  <img class="ld-logo" src="icon-192.png" alt="" style="width:64px;height:64px;border-radius:16px">
+<di id="globalLoader" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(255,255,255,.75);flex-direction:column;align-items:center;justify-content:center;gap:14px">
+
   <div class="ld-ring"></div>
   <div style="font-size:14px;font-weight:700;color:#0E7A5C">Memuat…</div>
 </div>
@@ -269,7 +266,7 @@ h2 svg.lic{color:var(--green2)}
 /* ================= CONFIG ================= */
 const SB_URL = "https://yssontesjthytyqsqiha.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzc29udGVzanRoeXR5cXNxaWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NDAxNzAsImV4cCI6MjExMjExNjE3MH0.Q2a3IYo4XMljn2IDYf_M82oJCqnOVTzwZJlZmqrLeKs";
-const APP_VERSION = "2.13.0";
+const APP_VERSION = "2.14.0";
 const VAPID_PUBLIC_KEY = "BGCneWqYYJL1BmCYVRiA-qu5aaEBcPRkpiUNJ9h6B4jaMMLS16EN6oVJJvqGW6GY7pT0XPyEnSlFY5WNvqy9Glk";
 const H = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
 /* ================= HELPERS ================= */
@@ -957,6 +954,7 @@ function renderProfil(){
     <p class="small">Versi ${esc(APP_VERSION)}</p>
     <div style="height:6px"></div>
     <div style="font-size:13.5px;line-height:1.55">
+<div>• <b>7 Des 2026</b> — Logo pada animasi loading dihapus atas permintaan Bos; tersisa lingkaran berputar + tulisan Memuat… (v2.14.0).</div>
       <div>• <b>7 Des 2026</b> — Animasi loading baru: logo berdenyut + lingkaran berputar setiap mengetuk tombol/menu, hilang otomatis saat selesai (v2.13.0).</div>
       <div>• <b>7 Des 2026</b> — Perbaikan: tautan Daftar kini tampil tepat di bawah tombol Masuk (sebelumnya terdorong ke bawah layar sampai tidak terlihat) (v2.12.0).</div>
       <div>• <b>7 Des 2026</b> — Halaman Forum disamakan dengan acuan + perbaikan foto profil dan umpan (v2.11.0).</div>
